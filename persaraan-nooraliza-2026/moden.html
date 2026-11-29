@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><title>Lambaian Kasih Moden</title>
+<style>
+@font-face{font-family:Sans;src:url(fonts/sans300.woff2) format('woff2');font-weight:300}
+@font-face{font-family:Sans;src:url(fonts/sans800.woff2) format('woff2');font-weight:800}
+@font-face{font-family:SerifIt;src:url(fonts/serifit.woff2) format('woff2');font-style:italic}
+html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-height:100vh;margin:0 auto}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ───────── Majlis Persaraan Cg Nooraliza binti Ali · VERSI MODEN · gelung 30 s, 1080×1920 ─────────
+// Gaya moden: gradient mesh pink/peach/lavender bergerak, bentuk geometri, tipografi kinetik (sans tebal + serif italik editorial),
+// foto dalam bingkai gerbang (arch), lencana bulat berputar, riak ikut rentak (64 BPM, bar = 3.75 s). Tiada grain / kesan filem.
+// Lagu sama (intro 0–7.5 s, korus masuk 7.35 s → nama). Keadaan t=0 = t=30: latar + bentuk sahaja.
+const W = 1080, H = 1920, DUR = 30, TAU = Math.PI * 2, BAR = 3.75;
+const cv = document.getElementById('c'), x = cv.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = k => 1 - Math.pow(1 - k, 3), eo5 = k => 1 - Math.pow(1 - k, 5), ei = k => k * k * k;
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eob = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+const es = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, frac = v => v - Math.floor(v);
+const hash = i => frac(Math.sin(i * 127.1 + 311.7) * 43758.5453);
+const P = t => TAU * t / DUR;
+const PLUM = '#4A0F33', MAG = '#C2185B', ROSE = '#E8467C', BLUSH = '#F8BBD0';
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }); }
+let IMG;
+
+// ── Latar: gradient mesh (gumpalan kabur bergerak berkala) ──
+const BLOBS = [[.2, .15, 700, '248,187,208', .85, 1, 0], [.85, .3, 650, '255,214,196', .8, 1, 1.4], [.15, .72, 720, '233,221,247', .8, 1, 2.6], [.85, .88, 680, '252,205,222', .85, 1, 3.7], [.5, .5, 560, '255,236,242', .7, 2, 5.1]];
+function background(t) {
+  x.fillStyle = '#FFF4F7'; x.fillRect(0, 0, W, H);
+  for (const [ux, uy, r, c, a, n, ph] of BLOBS) {
+    const px = ux * W + Math.sin(P(t) * n + ph) * 140, py = uy * H + Math.cos(P(t) * n + ph * 1.3) * 160;
+    const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+}
+// ── Bentuk geometri (sentiasa ada) ──
+function shapes(t, live) {
+  x.save();
+  // bulatan garis putus-putus besar berputar
+  x.strokeStyle = 'rgba(194,24,91,.16)'; x.lineWidth = 2; x.setLineDash([2, 14]); x.lineDashOffset = -P(t) * 60;
+  x.beginPath(); x.arc(540, 1020, 470, 0, TAU); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = 'rgba(194,24,91,.10)'; x.beginPath(); x.arc(540, 1020, 520, 0, TAU); x.stroke();
+  // grid titik
+  x.fillStyle = 'rgba(194,24,91,.28)';
+  for (const [ox, oy] of [[70, 640], [880, 1360]]) for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+    const tw = .6 + .4 * Math.sin(P(t) * 2 + i * .7 + j * .5); x.globalAlpha = tw; x.beginPath(); x.arc(ox + i * 26, oy + j * 26, 3.2, 0, TAU); x.fill(); }
+  x.globalAlpha = 1;
+  // separuh bulatan pepejal & cincin kecil terapung
+  x.fillStyle = 'rgba(232,70,124,.12)'; x.beginPath(); x.arc(W + 20, 560 + Math.sin(P(t)) * 30, 170, Math.PI * .5, Math.PI * 1.5); x.fill();
+  x.fillStyle = 'rgba(255,190,160,.25)'; x.beginPath(); x.arc(-30, 1560 + Math.cos(P(t)) * 30, 150, -Math.PI * .5, Math.PI * .5); x.fill();
+  x.strokeStyle = 'rgba(194,24,91,.35)'; x.lineWidth = 3;
+  for (const [cx, cy, r, ph] of [[170, 300, 18, 0], [930, 160, 12, 2], [960, 1530, 16, 4], [110, 1180, 10, 1]]) {
+    x.beginPath(); x.arc(cx + Math.sin(P(t) * 2 + ph) * 12, cy + Math.cos(P(t) * 2 + ph) * 16, r, 0, TAU); x.stroke(); }
+  // bintang kilau 4 bucu
+  for (let i = 0; i < 9; i++) { const px = hash(i + 40) * W, py = 120 + hash(i + 60) * 1700, tw = Math.max(0, Math.sin(P(t) * (2 + i % 3) + i * 2.1)); if (tw < .05) continue;
+    sparkle(px, py, 10 + hash(i) * 12, tw, i % 3 ? '#E8467C' : '#E6B450'); }
+  x.restore();
+}
+function sparkle(cx, cy, r, k, col) { x.save(); x.translate(cx, cy); x.scale(k, k); x.fillStyle = col; x.beginPath();
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); x.quadraticCurveTo(0, 0, Math.cos(a + Math.PI / 4) * r * .0, Math.sin(a + Math.PI / 4) * r * .0); }
+  x.closePath(); x.fill(); x.restore(); }
+
+// ── Tipografi kinetik: setiap huruf naik dari bawah garis (topeng), keluar ke atas ──
+function kinetic(str, font, size, spacing, cx, base, tIn, stag, tOut, fill, maxW) {
+  x.save(); x.font = font; x.letterSpacing = '0px';
+  let ws = [...str].map(ch => x.measureText(ch).width), tot = ws.reduce((a, b) => a + b, 0) + spacing * (str.length - 1);
+  let sc = maxW && tot > maxW ? maxW / tot : 1;
+  x.translate(cx, base); x.scale(sc, sc); x.translate(-tot / 2, 0);
+  x.beginPath(); x.rect(-40, -size * 1.05, tot + 80, size * 1.35); x.clip();
+  x.fillStyle = fill; x.textBaseline = 'alphabetic';
+  let px = 0;
+  [...str].forEach((ch, i) => {
+    const kin = eo5(seg(t_, tIn + i * stag, tIn + i * stag + .7)), kout = ei(seg(t_, tOut + i * stag * .6, tOut + i * stag * .6 + .55));
+    const dy = (1 - kin) * size * 1.15 - kout * size * 1.15;
+    if (kin > 0 && kout < 1) x.fillText(ch, px, dy);
+    px += ws[i] + spacing;
+  });
+  x.restore();
+}
+let t_ = 0;
+
+// ── Foto dalam gerbang ──
+const AX = 540, AW = 560, ATOP = 650, AH = 760;
+function archPath(cx, top, w, h) { const r = Math.min(w / 2, h); x.beginPath(); x.moveTo(cx - r, top + h); x.lineTo(cx - r, top + r); x.arc(cx, top + r, r, Math.PI, 0); x.lineTo(cx + r, top + h); x.closePath(); }
+function photo(t) {
+  const kBack = eo5(seg(t, 1.0, 2.4)), kPh = eio(seg(t, 1.5, 3.2)), kOut = eio(seg(t, 26.2, 27.6)), kBackOut = eio(seg(t, 26.6, 28.0));
+  // bentuk belakang (gradient) — geser masuk dari kanan bawah
+  if (kBack > 0 && kBackOut < 1) { x.save(); const ox = lerp(160, 30, kBack) + kBackOut * 200, oy = lerp(160, 30, kBack) + kBackOut * 100;
+    x.globalAlpha = kBack * (1 - kBackOut); archPath(AX + ox, ATOP + oy, AW, AH);
+    const g = x.createLinearGradient(AX - AW / 2, ATOP, AX + AW / 2, ATOP + AH); g.addColorStop(0, '#F06292'); g.addColorStop(.6, '#E8467C'); g.addColorStop(1, '#FFB199');
+    x.fillStyle = g; x.fill(); x.restore();
+    // garis luar putih di kiri atas
+    x.save(); x.globalAlpha = kBack * (1 - kBackOut); x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; archPath(AX - 30, ATOP - 30, AW, AH); x.stroke(); x.restore(); }
+  // foto: gerbang 'membesar' dari bawah (masuk) dan mengecut ke bawah (keluar)
+  const f = kPh * (1 - kOut);
+  if (f > .001) {
+    const hc = AH * f, top = ATOP + AH - hc;
+    x.save(); x.shadowColor = 'rgba(120,20,60,.25)'; x.shadowBlur = 50; x.shadowOffsetY = 24; archPath(AX, top, AW, hc); x.fillStyle = '#F8BBD0'; x.fill(); x.restore();
+    x.save(); archPath(AX, top, AW, hc); x.clip();
+    // Ken Burns: masuk zum 1.15 → 1.03, kemudian hanyut perlahan
+    const z = lerp(1.15, 1.03, eo(seg(t, 1.5, 5))) + Math.sin(P(t)) * .01, sw = 900 / z, sh = sw * AH / AW, sx = 110 + (900 - sw) / 2, sy = 380 + (1250 - sh) * .35 + Math.sin(P(t)) * 10;
+    x.filter = 'saturate(1.06) brightness(1.04)'; x.drawImage(IMG, sx, sy, sw, sh, AX - AW / 2, ATOP, AW, AH); x.filter = 'none';
+    const g = x.createLinearGradient(0, ATOP + AH * .6, 0, ATOP + AH); g.addColorStop(0, 'rgba(232,70,124,0)'); g.addColorStop(1, 'rgba(232,70,124,.28)'); x.fillStyle = g; x.fillRect(0, ATOP, W, AH);
+    x.restore();
+  }
+  // riak denyutan ikut bar (selepas korus masuk)
+  const live = es(seg(t, 7.35, 8.5)) * (1 - es(seg(t, 25.6, 26.4)));
+  if (live > 0) { const ph = frac((t - .48) / (BAR / 2));
+    x.save(); x.globalAlpha = live * (1 - ph) * .5; x.strokeStyle = ROSE; x.lineWidth = 3; const e = ph * 70; archPath(AX, ATOP - e, AW + e * 2, AH + e * 1.5); x.stroke(); x.restore(); }
+}
+// ── Lencana bulat berputar ──
+function badge(t) {
+  const k = eob(seg(t, 3.4, 4.3)), ko = ei(seg(t, 25.9, 26.6)); if (k <= 0 || ko >= 1) return;
+  const cx = AX + AW / 2 - 10, cy = ATOP + 120, R = 92;
+  x.save(); x.translate(cx, cy); x.scale(k * (1 - ko), k * (1 - ko)); x.rotate(-P(t) * 2);
+  x.shadowColor = 'rgba(120,20,60,.3)'; x.shadowBlur = 20; x.shadowOffsetY = 8;
+  x.fillStyle = PLUM; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill(); x.shadowColor = 'transparent';
+  x.font = '800 19px Sans'; x.fillStyle = '#FFFFFF'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const txt = 'SELAMAT BERSARA • SELAMAT BERSARA • '; const n = txt.length;
+  for (let i = 0; i < n; i++) { x.save(); x.rotate(i / n * TAU); x.translate(0, -R + 22); x.fillText(txt[i], 0, 0); x.restore(); }
+  x.rotate(P(t) * 2); x.fillStyle = BLUSH; heart(0, 6, 46); x.restore();
+}
+function heart(cx, cy, s) { x.beginPath(); x.moveTo(cx, cy + s * .35);
+  x.bezierCurveTo(cx - s * .9, cy - s * .2, cx - s * .45, cy - s * .85, cx, cy - s * .38); x.bezierCurveTo(cx + s * .45, cy - s * .85, cx + s * .9, cy - s * .2, cx, cy + s * .35); x.fill(); }
+
+// ── Label pil ──
+function pill(t) {
+  const k = eob(seg(t, 5.2, 6.0)), ko = ei(seg(t, 26.0, 26.6)); if (k <= 0 || ko >= 1) return;
+  x.save(); x.font = '800 34px Sans'; x.letterSpacing = '9px'; const txt = 'MAJLIS PERSARAAN', w = x.measureText(txt).width + 70, h = 74;
+  x.translate(540, 262 - ko * 60); x.scale(k, k); x.globalAlpha = 1 - ko;
+  x.shadowColor = 'rgba(194,24,91,.35)'; x.shadowBlur = 24; x.shadowOffsetY = 10;
+  const g = x.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, MAG); g.addColorStop(1, ROSE); x.fillStyle = g;
+  x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, h / 2); x.fill(); x.shadowColor = 'transparent';
+  x.fillStyle = '#FFFFFF'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = (1 - ko) * es(seg(t, 5.5, 6.1)); x.fillText(txt, 4, 3);
+  x.restore();
+}
+// ── Garis bawah berlukis ──
+function underline(t) {
+  const k = eio(seg(t, 14.6, 15.6)), ko = eio(seg(t, 26.6, 27.4)); if (k <= 0 || ko >= 1) return;
+  x.save(); x.strokeStyle = MAG; x.lineWidth = 4; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(540 - 90 + 180 * ko, 1738); x.lineTo(540 - 90 + 180 * k, 1738); x.stroke();
+  x.fillStyle = ROSE; x.globalAlpha = k * (1 - ko); for (const dx of [-120, 120]) { x.beginPath(); x.arc(540 + dx, 1738, 5, 0, TAU); x.fill(); }
+  x.restore();
+}
+// ── Kilauan meletup ketika korus masuk ──
+function burst(t) {
+  const dt = t - 7.35; if (dt < 0 || dt > 1.6) return;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + .2, d = 140 + eo(dt / 1.6) * (260 + hash(i) * 160), k = Math.sin(Math.PI * clamp(dt / 1.6));
+    sparkle(540 + Math.cos(a) * d * 1.6, 440 + Math.sin(a) * d * .55, 14 + hash(i + 3) * 10, k, i % 3 ? ROSE : '#E6B450'); }
+}
+
+window.render = function (t) {
+  t = ((t % DUR) + DUR) % DUR; t_ = t;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over';
+  background(t); shapes(t);
+  photo(t); badge(t); pill(t);
+  const nameG = x.createLinearGradient(0, 330, 0, 450); nameG.addColorStop(0, PLUM); nameG.addColorStop(1, '#8E1449');
+  kinetic('CG NOORALIZA', '800 124px Sans', 124, 2, 540, 452, 7.35, .045, 26.0, nameG, 1000);
+  kinetic('BINTI ALI', '300 64px Sans', 64, 20, 540, 552, 8.25, .05, 26.15, MAG, 900);
+  burst(t);
+  const tagG = x.createLinearGradient(150, 0, 930, 0); tagG.addColorStop(0, MAG); tagG.addColorStop(1, ROSE);
+  kinetic('Lambaian Kasih,', 'italic 400 104px SerifIt', 104, 1, 540, 1570, 11.2, .05, 26.3, tagG, 960);
+  kinetic('Titipan Budi', 'italic 400 104px SerifIt', 104, 1, 540, 1690, 12.7, .05, 26.45, tagG, 960);
+  underline(t);
+};
+
+window.READY = (async () => {
+  await document.fonts.load('800 124px Sans'); await document.fonts.load('300 64px Sans'); await document.fonts.load('italic 400 104px SerifIt');
+  IMG = await loadImg('assets/foto1.jpg');
+  if (!/render/.test(location.search)) { const t0 = performance.now(); const loop = () => { window.render((performance.now() - t0) / 1000); requestAnimationFrame(loop); }; loop(); }
+  return true;
+})();
+</script></body></html>
