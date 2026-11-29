@@ -10,6 +10,7 @@ html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-h
 // ───────── Majlis Persaraan Cg Nooraliza binti Ali · VERSI MODEN · gelung 30 s, 1080×1920 ─────────
 // Gaya moden: gradient mesh pink/peach/lavender bergerak, bentuk geometri, tipografi kinetik (sans tebal + serif italik editorial),
 // foto dalam bingkai gerbang (arch), lencana bulat berputar, riak ikut rentak (64 BPM, bar = 3.75 s). Tiada grain / kesan filem.
+// v2: gelong dibuang; bola melantun ikut rentak + bola keluar-masuk kedalaman; nama 3D terbang & bergoyang, muka pink berkilat.
 // MODEN 3D (moden3d.html): kamera maya + parallax berlapis, depth of field (teks & foto tajam, objek depan sangat kabur,
 //   latar kabur sedikit), objek 3D berkilat (sfera mutiara, hati, cincin torus berputar), nama huruf timbul 3D + bayang panjang,
 //   rack focus ketika korus/nama masuk, lampu sorot di belakang teks.
@@ -39,6 +40,89 @@ function background(t) {
     x.fillStyle = g; x.fillRect(0, 0, W, H);
   }
 }
+
+// ── Bola 3D: kabur dinamik ikut jarak dari satah fokus ──
+const BLV = [0, 2, 4, 7, 11, 16, 22];
+const BB = new Map();
+function blurSprite(k, lvl) { const key = k + lvl; if (BB.has(key)) return BB.get(key);
+  const img = SPR[k], r = 60, s = r * 2 / (img.width - 16), w = img.width * s, b = BLV[lvl], pad = Math.ceil(b * 3) + 2;
+  const c = mk(Math.ceil(w + pad * 2), Math.ceil(w + pad * 2)), g = c.getContext('2d'); g.filter = `blur(${b}px)`; g.drawImage(img, pad, pad, w, w); c.r = r; BB.set(key, c); return c; }
+function ball(k, cx, cy, r, blur, sx = 1, sy = 1, alpha = 1) {
+  let f = 0; while (f < BLV.length - 2 && BLV[f + 1] < blur) f++; const a = clamp((blur - BLV[f]) / (BLV[f + 1] - BLV[f]));
+  x.save(); x.translate(cx, cy); x.scale(sx, sy);
+  for (const [lv, al] of [[f, 1 - a], [f + 1, a]]) { if (al <= .01) continue; const c = blurSprite(k, lv), s = r / c.r;
+    x.globalAlpha = al * alpha; x.drawImage(c, -c.width * s / 2, -c.height * s / 2, c.width * s, c.height * s); }
+  x.restore(); }
+// bola bergerak keluar-masuk kedalaman di tepi kiri & kanan: dekat = besar, kabur, di depan foto; jauh = kecil, di belakang
+const DB = [['pink', 150, 1020, 1, 0, 300], ['pearl', 940, 900, 1, 2.1, 260], ['gold', 200, 700, 2, 1.2, 120], ['mag', 900, 1330, 2, 4.0, 160], ['pearl', 130, 1340, 1, 3.3, 140]];
+function depthBalls(t, front) {
+  const [cx0, cy0] = cam(t);
+  for (const [k, bx, by, n, ph, amp] of DB) {
+    const z = Math.sin(P(t) * n + ph);                    // −1 jauh … +1 dekat
+    if ((z > 0) !== front) continue;
+    const d = .55 + .45 * (z + 1), sc = .55 + .55 * (z + 1) * .9, r = 46 * sc;
+    const px = bx + (bx < 540 ? -1 : 1) * z * 60 + cx0 * d, py = by + Math.cos(P(t) * n + ph) * amp * .35 + cy0 * d;
+    const blur = z > 0 ? z * 14 : -z * 4;
+    ball(k, px, py, r, blur);
+  }
+}
+// bola melantun di bucu bawah, satu lantunan setiap ketukan (64 BPM), squash & stretch + bayang lantai
+const BEAT = BAR / 4, FLOOR = 1880;
+function bouncers(t) {
+  for (const [k, bx, hmax, off] of [['pink', 110, 230, 0], ['gold', 975, 180, .5]]) {
+    const u = frac((t - .48) / BEAT + off), h = 4 * u * (1 - u) * hmax, r = 44;
+    const c = Math.min(u, 1 - u), sq = c < .07 ? (1 - c / .07) : 0;              // hampir lantai → penyek
+    const st = c > .07 && c < .3 ? .08 * (1 - (c - .07) / .23) : 0;                // laju → memanjang
+    const sx = 1 + sq * .28 - st * .5, sy = 1 - sq * .25 + st;
+    const cy = FLOOR - h - r * sy;
+    x.save(); x.globalAlpha = .28 * (1 - h / hmax * .7); x.fillStyle = '#7A1340'; x.filter = 'blur(6px)';
+    x.beginPath(); x.ellipse(bx, FLOOR, r * (1.1 - h / hmax * .5), 9, 0, 0, TAU); x.fill(); x.restore();
+    ball(k, bx, cy, r, 0, sx, sy);
+  }
+}
+// ── Nama 3D: huruf terbang dari arah kamera sambil berpusing, kemudian bergoyang perlahan (sisi tebal berubah arah) ──
+const NAME = 'CG NOORALIZA', NSIZE = 124, NEXT = 16;
+function name3D(t) {
+  x.save(); x.font = `800 ${NSIZE}px Sans`;
+  const ws = [...NAME].map(ch => x.measureText(ch).width), sp = 2, tot = ws.reduce((a, b) => a + b, 0) + sp * (NAME.length - 1), sc = Math.min(1, 900 / tot);
+  const settle = es(seg(t, 8.6, 10.5)), sway = Math.sin(P(t) * 2 - 1.2) * .38 * settle;   // goyang ±22°
+  let px = -tot / 2;
+  const items = [];
+  [...NAME].forEach((ch, i) => {
+    const cxl = (px + ws[i] / 2) * sc; px += ws[i] + sp; if (ch === ' ') return;
+    const k = seg(t, 7.35 + i * .07, 7.35 + i * .07 + 1.1), e = eo(k), ko = seg(t, 25.9 + i * .04, 25.9 + i * .04 + .8), eko = ei(ko);
+    if (k <= 0 || ko >= 1) return;
+    const spin = (1 - e) * (i % 2 ? 1.5 : -1.5) + sway + eko * 1.2;               // putaran paksi Y
+    const zsc = lerp(3.2, 1, e) * (1 + Math.sin(Math.PI * clamp(k * 1.15)) * .06 * (k > .6)) + eko * 2.2;
+    const persp = 1 + Math.sin(sway) * (cxl / 540) * .22;                          // sisi dekat lebih besar
+    const X = 540 + cxl * Math.cos(sway) * (1 + (1 - e) * .6) + (1 - e) * (i - 6) * 40, Y = 445 - (1 - e) * 260 * (i % 3 === 0 ? 1 : -.4) - eko * 140;
+    items.push({ ch, X, Y, spin, s: sc * zsc * persp, a: es(clamp(k * 2.2)) * (1 - eko), blur: (1 - e) * 16 + eko * 14, z: zsc });
+  });
+  items.sort((a, b) => a.z - b.z);
+  for (const it of items) letter3D(it);
+  x.restore();
+}
+function letter3D({ ch, X, Y, spin, s, a, blur }) {
+  const cs = Math.cos(spin), sn = Math.sin(spin), fx = Math.max(.06, Math.abs(cs));
+  x.save(); x.translate(X, Y); x.scale(s, s); x.globalAlpha = a; if (blur > .5) x.filter = `blur(${blur.toFixed(1)}px)`;
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `800 ${NSIZE}px Sans`;
+  // ketebalan: lapisan sisi bergerak ikut arah putaran (kiri/kanan) + sedikit ke bawah (kamera di atas)
+  const dx = -sn * 1.15 + .25, dy = .55;
+  x.save(); x.shadowColor = 'rgba(74,15,51,.32)'; x.shadowBlur = 28; x.shadowOffsetX = 14 - sn * 20; x.shadowOffsetY = 26;
+  x.scale(fx, 1); x.fillStyle = '#3E0B2A'; x.fillText(ch, (NEXT * dx) / fx, NEXT * dy); x.restore();
+  for (let k = NEXT - 1; k >= 1; k--) { const l = k / NEXT;
+    x.save(); x.scale(fx, 1); x.fillStyle = `rgb(${Math.round(lerp(150, 70, l))},${Math.round(lerp(26, 14, l))},${Math.round(lerp(80, 48, l))})`;
+    x.fillText(ch, (k * dx) / fx, k * dy); x.restore(); }
+  // muka huruf berkilat (lebih cerah bila menghadap kamera)
+  x.scale(fx, 1);
+  const g = x.createLinearGradient(0, -NSIZE * .78, 0, 0);
+  g.addColorStop(0, '#FFC1D8'); g.addColorStop(.38, '#F06292'); g.addColorStop(.40, '#E2397A'); g.addColorStop(1, '#B0124F');
+  x.fillStyle = g; x.fillText(ch, 0, 0);
+  x.globalAlpha = a * (.35 + .4 * cs * cs); x.fillStyle = 'rgba(255,255,255,.55)';
+  x.save(); x.beginPath(); x.rect(-NSIZE, -NSIZE * .8, NSIZE * 2, NSIZE * .2); x.clip(); x.fillText(ch, 0, 0); x.restore();
+  x.restore();
+}
+
 // ── Bentuk geometri (sentiasa ada) ──
 function shapes(t, live) {
   x.save();
@@ -189,8 +273,8 @@ function buildSprites() {
   SPR.heart = heartSprite(170, '#FFC2D8', '#E8467C', '#8E1449');
 }
 // [sprite, x, y, saiz, kedalaman, kabur, fasaX, fasaY]
-const FAR = [['pearl', 950, 610, 40, .45, 3, 0, 1], ['pink', 200, 1460, 38, .5, 3, 2, 3], ['gold', 150, 560, 22, .5, 2, 4, 2], ['mag', 960, 1290, 30, .5, 3, 1, 5]];
-const NEAR = [['pink', -40, 230, 170, 1.9, 16, 0, 1], ['pearl', 1110, 980, 150, 2.1, 18, 2, 0], ['heart', 70, 1240, 120, 1.7, 12, 3, 2], ['mag', 1010, 1820, 190, 2.0, 20, 1, 4], ['gold', 1010, 150, 56, 1.6, 10, 5, 3]];
+const FAR = [];
+const NEAR = [['pink', -40, 230, 170, 1.9, 16, 0, 1], ['heart', 1060, 360, 110, 1.7, 14, 3, 2]];
 // kabur dipra-kira: setiap objek ada dua versi (kabur asas & kabur rack focus), dicampur ikut 'focus'
 const BAKED = new Map();
 function baked(o, extra) {
@@ -206,16 +290,6 @@ function orb(t, o, focus) {
   layer(t, d, () => { x.save(); x.translate(px + ox, py + oy); x.rotate(rot);
     if (f < 1) { x.globalAlpha = 1 - f; x.drawImage(A, -A.width / 2, -A.height / 2); }
     if (f > 0) { x.globalAlpha = f; x.drawImage(B, -B.width / 2, -B.height / 2); }
-    x.restore(); });
-}
-// cincin torus 3D berputar (sisi belakang dilukis dahulu, sisi depan selepas)
-function torus(t, cx, cy, R, w, d, blur, ph, front) {
-  layer(t, d, () => { const tilt = .24 + .07 * Math.sin(P(t) * 2 + ph), rot = Math.sin(P(t) + ph) * .16;
-    x.save(); x.translate(cx + Math.sin(P(t) + ph) * 20, cy + Math.cos(P(t) * 2 + ph) * 16); x.rotate(rot); x.scale(1, tilt); if (blur) x.filter = `blur(${blur}px)`;
-    const [a0, a1] = front ? [0, Math.PI] : [Math.PI, TAU];
-    const g = x.createLinearGradient(0, -R, 0, R); g.addColorStop(0, front ? '#FFD0E1' : '#B0245F'); g.addColorStop(.5, front ? '#F06292' : '#8E1449'); g.addColorStop(1, front ? '#C2185B' : '#5A0A2E');
-    x.strokeStyle = g; x.lineWidth = w; x.lineCap = 'butt'; x.beginPath(); x.arc(0, 0, R, a0, a1); x.stroke();
-    if (front) { x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = w * .18; x.beginPath(); x.arc(0, -w * .2, R, .5, Math.PI - .5); x.stroke(); }
     x.restore(); });
 }
 function spotlight(t) {
@@ -234,13 +308,11 @@ window.render = function (t) {
   const focus = Math.sin(Math.PI * seg(t, 6.8, 10.5));
   layer(t, .12, () => background(t));
   layer(t, .35, () => { x.globalAlpha = .85; shapes(t); x.globalAlpha = 1; });
-  torus(t, 540, 1190, 620, 20, .55, 0, 0, false);
-  for (const o of FAR) orb(t, o, 0);
+  depthBalls(t, false);
   layer(t, .8, () => { photo(t); badge(t); });
-  torus(t, 540, 1190, 620, 20, .55, 0, 0, true);
+  depthBalls(t, true);
   layer(t, 1, () => { spotlight(t); pill(t);
-  const nameG = x.createLinearGradient(0, 330, 0, 450); nameG.addColorStop(0, PLUM); nameG.addColorStop(1, '#8E1449');
-  kinetic('CG NOORALIZA', '800 124px Sans', 124, 2, 540, 445, 7.35, .045, 26.0, nameG, 930, 12);
+  name3D(t);
   kinetic('BINTI ALI', '300 64px Sans', 64, 20, 540, 556, 8.25, .05, 26.15, MAG, 900, 3, ['#F3A6C3', '#F8C3D7']);
   burst(t);
   const tagG = x.createLinearGradient(150, 0, 930, 0); tagG.addColorStop(0, MAG); tagG.addColorStop(1, ROSE);
@@ -248,6 +320,7 @@ window.render = function (t) {
   kinetic('Titipan Budi', 'italic 400 104px SerifIt', 104, 1, 540, 1690, 12.7, .05, 26.45, tagG, 960);
   underline(t); });
   for (const o of NEAR) orb(t, o, focus);
+  bouncers(t);
   vignette();
 };
 
