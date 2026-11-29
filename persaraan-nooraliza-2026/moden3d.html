@@ -10,6 +10,7 @@ html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-h
 // ───────── Majlis Persaraan Cg Nooraliza binti Ali · VERSI MODEN · gelung 30 s, 1080×1920 ─────────
 // Gaya moden: gradient mesh pink/peach/lavender bergerak, bentuk geometri, tipografi kinetik (sans tebal + serif italik editorial),
 // foto dalam bingkai gerbang (arch), lencana bulat berputar, riak ikut rentak (64 BPM, bar = 3.75 s). Tiada grain / kesan filem.
+// v4: semua bola → lampu hati 3D (kaca berketebalan, teras bercahaya, pantulan, bayang, bloom berdenyut, berpusing perlahan).
 // v3: bola melantun diganti taman bunga mekar (rumput 2 lapis, tulip/daisy/kosmos tumbuh & mekar, kuncup semula di hujung gelung) + rama-rama.
 // v2: gelong dibuang; bola melantun ikut rentak + bola keluar-masuk kedalaman; nama 3D terbang & bergoyang, muka pink berkilat.
 // MODEN 3D (moden3d.html): kamera maya + parallax berlapis, depth of field (teks & foto tajam, objek depan sangat kabur,
@@ -54,6 +55,61 @@ function ball(k, cx, cy, r, blur, sx = 1, sy = 1, alpha = 1) {
   for (const [lv, al] of [[f, 1 - a], [f + 1, a]]) { if (al <= .01) continue; const c = blurSprite(k, lv), s = r / c.r;
     x.globalAlpha = al * alpha; x.drawImage(c, -c.width * s / 2, -c.height * s / 2, c.width * s, c.height * s); }
   x.restore(); }
+
+// ── Lampu hati 3D: kaca berketebalan, teras bercahaya, pantulan, bayang, bloom berdenyut ──
+const LA = [-.8, -.6, -.4, -.2, 0, .2, .4, .6, .8], LBL = [0, 2, 4, 7, 11, 16, 22], LR = 64;
+const LAMP = new Map();
+function heartPath(g, R) { g.beginPath(); g.moveTo(0, R * .78); g.bezierCurveTo(-R * 1.25, -R * .02, -R * .72, -R * 1.12, 0, -R * .5);
+  g.bezierCurveTo(R * .72, -R * 1.12, R * 1.25, -R * .02, 0, R * .78); g.closePath(); }
+function lampBase(spin) {
+  const R = LR, S = Math.ceil(R * 3.4), c = mk(S, S), g = c.getContext('2d'), o = S / 2;
+  const fx = Math.max(.18, Math.abs(Math.cos(spin))), sn = Math.sin(spin), D = Math.round(R * .38);
+  g.translate(o, o + R * .05);
+  g.save(); g.shadowColor = 'rgba(110,10,50,.45)'; g.shadowBlur = R * .45; g.shadowOffsetX = R * .18; g.shadowOffsetY = R * .38;
+  g.translate(D * (-sn * .95 + .18), D * .32); g.scale(fx, 1); heartPath(g, R); g.fillStyle = '#7A0F3C'; g.fill(); g.restore();
+  for (let k = D; k >= 1; k--) { const l = k / D;
+    g.save(); g.translate(k * (-sn * .95 + .18), k * .32); g.scale(fx, 1); heartPath(g, R);
+    g.fillStyle = `rgb(${Math.round(lerp(236, 140, l))},${Math.round(lerp(64, 18, l))},${Math.round(lerp(128, 72, l))})`; g.fill(); g.restore(); }
+  g.save(); g.scale(fx, 1); heartPath(g, R);
+  let gr = g.createRadialGradient(-R * .08, -R * .12, 0, 0, 0, R * 1.15);
+  gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.18, '#FFF1E8'); gr.addColorStop(.42, '#FFA8C8'); gr.addColorStop(.75, '#F0478A'); gr.addColorStop(1, '#B3125A');
+  g.fillStyle = gr; g.fill();
+  gr = g.createRadialGradient(0, -R * .1, 0, 0, -R * .1, R * .42); gr.addColorStop(0, 'rgba(255,250,235,1)'); gr.addColorStop(1, 'rgba(255,230,220,0)'); g.fillStyle = gr; g.fill();
+  // filamen mentol: wayar sokongan + gegelung bercahaya
+  g.save(); g.strokeStyle = 'rgba(150,90,80,.55)'; g.lineWidth = R * .025;
+  g.beginPath(); g.moveTo(-R * .2, -R * .12); g.lineTo(-R * .07, R * .62); g.moveTo(R * .2, -R * .12); g.lineTo(R * .07, R * .62); g.stroke();
+  g.shadowColor = 'rgba(255,200,120,1)'; g.shadowBlur = R * .25; g.strokeStyle = '#FFF4C8'; g.lineWidth = R * .045; g.lineCap = 'round';
+  g.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 24, xx = lerp(-R * .2, R * .2, u), yy = -R * .12 + Math.sin(u * Math.PI * 5) * R * .06; i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke();
+  g.restore();
+  g.lineWidth = R * .045; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  g.clip(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-R * .45, -R * .52, R * .2, R * .1, -.6, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(-R * .58, -R * .4, R * .055, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = R * .05; g.beginPath(); g.arc(0, R * .05, R * .82, .35, 1.25); g.stroke();
+  g.restore();
+  return c;
+}
+function lampSprite(ai, lv) { const key = ai + '|' + lv; if (LAMP.has(key)) return LAMP.get(key);
+  let c = LAMP.get(ai + '|0'); if (!c) { c = lampBase(LA[ai]); LAMP.set(ai + '|0', c); if (lv === 0) return c; }
+  const b = LBL[lv], pad = Math.ceil(b * 2.5), d = mk(c.width + pad * 2, c.height + pad * 2), g = d.getContext('2d'); g.filter = `blur(${b}px)`; g.drawImage(c, pad, pad); LAMP.set(key, d); return d; }
+function heartLamp(cx, cy, r, blur, spin, glow) {
+  { const h = x.createRadialGradient(cx, cy, r * .3, cx, cy, r * 2.6); h.addColorStop(0, `rgba(255,120,170,${.32 * glow})`); h.addColorStop(.5, `rgba(255,140,185,${.12 * glow})`); h.addColorStop(1, 'rgba(255,140,185,0)');
+    x.fillStyle = h; x.fillRect(cx - r * 2.6, cy - r * 2.6, r * 5.2, r * 5.2); }
+  x.save(); x.globalCompositeOperation = 'lighter';
+  let g = x.createRadialGradient(cx, cy, 0, cx, cy, r * 3.2); g.addColorStop(0, `rgba(255,150,190,${.42 * glow})`); g.addColorStop(.35, `rgba(255,110,160,${.16 * glow})`); g.addColorStop(1, 'rgba(255,110,160,0)');
+  x.fillStyle = g; x.fillRect(cx - r * 3.2, cy - r * 3.2, r * 6.4, r * 6.4); x.restore();
+  const ai = Math.round(clamp((spin - LA[0]) / (LA[1] - LA[0]), 0, LA.length - 1));
+  let f = 0; while (f < LBL.length - 2 && LBL[f + 1] < blur) f++; const m = clamp((blur - LBL[f]) / (LBL[f + 1] - LBL[f]));
+  for (const [lv, al] of [[f, 1 - m], [f + 1, m]]) { if (al <= .01) continue; const c = lampSprite(ai, lv), s = r / LR;
+    x.save(); x.globalAlpha = al; x.drawImage(c, cx - c.width * s / 2, cy - c.height * s / 2, c.width * s, c.height * s); x.restore(); }
+  x.save(); x.globalCompositeOperation = 'lighter'; g = x.createRadialGradient(cx, cy - r * .1, 0, cx, cy - r * .1, r * .9);
+  g.addColorStop(0, `rgba(255,240,230,${.35 * glow})`); g.addColorStop(1, 'rgba(255,240,230,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
+  if (blur < 6) { const k = (1 - blur / 6) * (.55 + .45 * glow), sx = cx - r * .02, sy = cy - r * .14;   // bintang kilau di teras
+    x.save(); x.globalAlpha = k; x.strokeStyle = 'rgba(255,250,240,.9)'; x.lineCap = 'round';
+    for (const [a, L, w] of [[0, r * .9, 2.2], [Math.PI / 2, r * .7, 2.2], [Math.PI / 4, r * .35, 1.4], [-Math.PI / 4, r * .35, 1.4]]) {
+      x.lineWidth = w; x.beginPath(); x.moveTo(sx - Math.cos(a) * L, sy - Math.sin(a) * L); x.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); x.stroke(); }
+    x.restore(); }
+}
+
 // bola bergerak keluar-masuk kedalaman di tepi kiri & kanan: dekat = besar, kabur, di depan foto; jauh = kecil, di belakang
 const DB = [['pink', 150, 1020, 1, 0, 300], ['pearl', 940, 900, 1, 2.1, 260], ['gold', 200, 700, 2, 1.2, 120], ['mag', 900, 1330, 2, 4.0, 160], ['pearl', 130, 1340, 1, 3.3, 140]];
 function depthBalls(t, front) {
@@ -64,7 +120,8 @@ function depthBalls(t, front) {
     const d = .55 + .45 * (z + 1), sc = .55 + .55 * (z + 1) * .9, r = 46 * sc;
     const px = bx + (bx < 540 ? -1 : 1) * z * 60 + cx0 * d, py = by + Math.cos(P(t) * n + ph) * amp * .35 + cy0 * d;
     const blur = z > 0 ? z * 14 : -z * 4;
-    ball(k, px, py, r, blur);
+    const spin = Math.sin(P(t) * (n + 1) + ph * 2) * .75, glow = (.75 + .25 * Math.sin(P(t) * 6 + ph * 3)) * (z > 0 ? 1 : .7);
+    heartLamp(px, py, r * 1.45, blur, spin, glow);
   }
 }
 
@@ -326,7 +383,7 @@ function buildSprites() {
 }
 // [sprite, x, y, saiz, kedalaman, kabur, fasaX, fasaY]
 const FAR = [];
-const NEAR = [['pink', -40, 230, 170, 1.9, 16, 0, 1], ['heart', 1060, 360, 110, 1.7, 14, 3, 2]];
+const NEAR = [['lamp', -30, 230, 150, 1.9, 16, 0, 1], ['lamp', 1060, 380, 105, 1.7, 13, 3, 2]];
 // kabur dipra-kira: setiap objek ada dua versi (kabur asas & kabur rack focus), dicampur ikut 'focus'
 const BAKED = new Map();
 function baked(o, extra) {
@@ -336,6 +393,7 @@ function baked(o, extra) {
   BAKED.set(key, c); return c;
 }
 function orb(t, o, focus) {
+  if (o[0] === 'lamp') { const [, px, py, sz, d, bl, fx, fy] = o; layer(t, d, () => heartLamp(px + Math.sin(P(t) + fx) * 30 * d, py + Math.cos(P(t) * 2 + fy) * 22 * d, sz, bl + focus * 8, Math.sin(P(t) * 2 + fx) * .6, .8 + .2 * Math.sin(P(t) * 4 + fy))); return; }
   const [k, px, py, sz, d, bl, fx, fy] = o;
   const ox = Math.sin(P(t) + fx) * 30 * d, oy = Math.cos(P(t) * 2 + fy) * 22 * d, rot = k === 'heart' ? Math.sin(P(t) * 2 + fx) * .25 : 0;
   const A = baked(o, 0), B = d > 1 ? baked(o, 8) : null, f = B ? focus : 0;
