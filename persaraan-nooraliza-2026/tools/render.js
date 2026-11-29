@@ -4,7 +4,7 @@ const D = path.dirname(__dirname);
 (async () => {
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await p.goto('file://' + path.join(D, 'index.html') + '?render'); await p.evaluate(() => window.READY);
+  await p.goto('file://' + path.join(D, process.env.PAGE || 'index.html') + '?render'); await p.evaluate(() => window.READY);
   const shot = async t => { await p.evaluate(t => window.render(t), t); return p.locator('canvas').screenshot({ type: 'jpeg', quality: 95 }); };
   const a = process.argv.slice(2);
   if (a[0] === '--stills') { for (const t of a.slice(2)) { require('fs').writeFileSync(path.join(a[1], `still_${t}.png`), await shot(+t)); } }

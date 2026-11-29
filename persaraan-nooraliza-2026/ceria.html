@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><title>Lambaian Kasih Ceria</title>
+<style>
+@font-face{font-family:Serif;src:url(fonts/serif500.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Serif;src:url(fonts/serif700.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Script;src:url(fonts/script.woff2) format('woff2');font-weight:400}
+html,body{margin:0;background:#FFF6EC;overflow:hidden}canvas{display:block;max-height:100vh;margin:0 auto}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="engine/film.js"></script>
+<script>
+// ───────── Majlis Persaraan Cg Nooraliza binti Ali · "Lambaian Kasih, Titipan Budi" · gelung 30 s, 1080×1920 ─────────
+// Konsep: Album Kenangan + Senja di Sekolah. Tema putih/krim, aksen peach & emas.
+// Kanvas 2D deterministik: window.render(t), t ∈ [0, 30). Keadaan pada t=0 sama dengan t=30 (gelung lancar):
+// latar senja + debu cahaya + kelopak + gerbang sahaja. Kandungan muncul 2.5–26 s, kemudian dibasuh cahaya hangat.
+// VERSI CERIA v2 — tema pink ikut kad jemputan cikgu: langsir satin pink + lampu kelip-kelip, ros pink & peoni krim, reben bow,
+//   slogan magenta, tajuk emas.
+// VERSI CERIA (ceria.html): redha dengan perpisahan — langit pagi cerah, awan, bunting pastel, kapal terbang kertas,
+//   rama-rama, konfeti (letupan pada 7.4 s ketika korus & nama masuk, dan pada sambungan gelung), polaroid melantun + pelekat hati,
+//   tajuk 'pop', kesan filem Opuscar sangat ringan, tiada film burn.
+// v4: pas filem Lemo-Opuscar (FilmPost + damage dari gaya Silent Film) dalam mod warna, + film burn pada sambungan gelung.
+// v3: satu foto (baju pink), daun hijau di bucu.
+// v2: lagu pengguna (intro 0–7.5 s, korus masuk 7.5 s tepat ketika nama muncul); teks lebih besar, tebal dan kontras untuk dilihat dari jauh.
+const W = 1080, H = 1920, DUR = 30, TAU = Math.PI * 2;
+const GLC = document.getElementById('c'), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = k => 1 - Math.pow(1 - k, 3), eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eob = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+const es = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, frac = v => v - Math.floor(v);
+const hash = i => frac(Math.sin(i * 127.1 + 311.7) * 43758.5453);
+const P = t => TAU * t / DUR;                     // fasa gelung
+const GOLD_D = '#9C6B22', GOLD = '#C8963E', GOLD_L = '#F0D08A', INK = '#6E4A2A', PEACH = '#F4B99A';
+// Keterlihatan keseluruhan kandungan: naik 2.5 s, turun 25.2–27.2 s (dibasuh cahaya)
+const OUT = t => 1 - es(seg(t, 26.2, 28.2));
+
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }); }
+
+// ── Latar statik: langit senja ke krim ──
+let BG, ARCH, PHOTOS = [], PAPER;
+function buildBG() {
+  BG = mk(W, H); const g = BG.getContext('2d');
+  const l = g.createLinearGradient(0, 0, 0, H);
+  l.addColorStop(0, '#BFDDF2'); l.addColorStop(.16, '#F6DDEA'); l.addColorStop(.42, '#FFF5F7'); l.addColorStop(.78, '#FFF1F4'); l.addColorStop(1, '#F8D2E0');
+  g.fillStyle = l; g.fillRect(0, 0, W, H);
+  // tekstur kertas halus
+  let s = 77; for (let i = 0; i < 2600; i++) { s = (s * 1664525 + 1013904223) >>> 0; const px = (s >>> 8) % W; s = (s * 1664525 + 1013904223) >>> 0; const py = (s >>> 8) % H;
+    g.fillStyle = `rgba(${i % 2 ? '160,110,70' : '255,255,255'},${.035 + (i % 5) * .008})`; g.fillRect(px, py, 1 + (i % 3), 1); }
+}
+// Gerbang tiang (ilham gerbang sekolah) — garisan emas halus di bawah
+function buildArch() {
+  ARCH = mk(W, 420); const g = ARCH.getContext('2d'); g.strokeStyle = GOLD; g.lineCap = 'round'; g.lineJoin = 'round';
+  const base = 400, arches = [[540, 150, 260], [215, 105, 175], [865, 105, 175], [-40, 80, 110], [1120, 80, 110]];
+  for (const [cx, r, hgt] of arches) {
+    const top = base - hgt;
+    g.lineWidth = 3; g.beginPath(); g.moveTo(cx - r, base); g.lineTo(cx - r, top); g.arc(cx, top, r, Math.PI, 0); g.lineTo(cx + r, base); g.stroke();
+    g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - r + 14, base); g.lineTo(cx - r + 14, top); g.arc(cx, top, r - 14, Math.PI, 0); g.lineTo(cx + r - 14, base); g.stroke();
+    // tiang
+    for (const sx of [-1, 1]) { const px = cx + sx * (r + 6); g.lineWidth = 2; g.strokeRect(px - 16, top - 10, 32, hgt + 10); g.strokeRect(px - 22, top - 22, 44, 12); g.strokeRect(px - 22, base - 14, 44, 14); }
+  }
+  // pagar baluster
+  g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, base - 90); g.lineTo(W, base - 90); g.stroke();
+  for (let px = 12; px < W; px += 28) { if (Math.abs(px - 540) < 180) continue; g.beginPath(); g.ellipse(px, base - 45, 6, 38, 0, 0, TAU); g.stroke(); }
+  g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, base - 1); g.lineTo(W, base - 1); g.stroke();
+}
+// Foto → polaroid (tekstur dengan bingkai), versi warna & versi sepia untuk 'pembangunan' foto
+const PW = 520, PH = 700, PB = 28, PBOT = 118;   // saiz foto, sempadan, ruang bawah
+function buildPhoto(img, sx, sy, sw) {
+  const sh = sw * PH / PW, fw = PW + PB * 2, fh = PH + PB + PBOT, out = {};
+  for (const mode of ['col', 'sep']) {
+    const c = mk(fw, fh), g = c.getContext('2d');
+    const fr = g.createLinearGradient(0, 0, fw, fh); fr.addColorStop(0, '#FFFDF8'); fr.addColorStop(1, '#F6EEE2'); g.fillStyle = fr; g.fillRect(0, 0, fw, fh);
+    g.filter = mode === 'col' ? 'saturate(1.08) contrast(1.0) brightness(1.05)' : 'sepia(1) contrast(.7) brightness(1.25) blur(2px)';
+    g.drawImage(img, sx, sy, sw, sh, PB, PB, PW, PH); g.filter = 'none';
+    // kesan pudar hangat + vignette dalam foto
+    g.fillStyle = 'rgba(255,236,190,.06)'; g.fillRect(PB, PB, PW, PH);
+    const v = g.createRadialGradient(PB + PW / 2, PB + PH / 2, PW * .35, PB + PW / 2, PB + PH / 2, PW * .85); v.addColorStop(0, 'rgba(90,50,20,0)'); v.addColorStop(1, 'rgba(90,50,20,.28)');
+    g.fillStyle = v; g.fillRect(PB, PB, PW, PH);
+    g.strokeStyle = 'rgba(120,80,40,.15)'; g.lineWidth = 1; g.strokeRect(PB + .5, PB + .5, PW - 1, PH - 1);
+    out[mode] = c;
+  }
+  out.w = fw; out.h = fh; return out;
+}
+// Teks kertas di bawah polaroid (tulisan tangan)
+const CAPS = ['selamat bersara, cikgu!'];
+
+// ── Lapisan teks emas dengan kilauan bergerak ──
+function goldText(str, font, size, spacing, cx, cy, alpha, shine, blurPx = 0) {
+  if (alpha <= 0.001) return;
+  x.save(); x.font = font; x.letterSpacing = spacing + 'px'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  const w = x.measureText(str).width;
+  const c = mk(Math.ceil(w + 100), Math.ceil(size * 1.8)), g = c.getContext('2d');
+  g.font = font; g.letterSpacing = spacing + 'px'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const bx = c.width / 2, by = size * 1.25;
+  const gr = g.createLinearGradient(0, by - size, 0, by + size * .2);
+  gr.addColorStop(0, '#B8862F'); gr.addColorStop(.45, '#8A5A16'); gr.addColorStop(.62, '#B98A3A'); gr.addColorStop(1, '#6B420C');
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,250,240,.95)'; g.lineWidth = size * .09; g.strokeText(str, bx + spacing / 2, by);
+  g.fillStyle = gr; g.fillText(str, bx + spacing / 2, by);
+  if (shine !== null) { // jalur kilauan
+    g.globalCompositeOperation = 'source-atop'; const sx = lerp(-200, c.width + 200, shine);
+    const sg = g.createLinearGradient(sx - 120, 0, sx + 120, c.height * .4); sg.addColorStop(0, 'rgba(255,248,225,0)'); sg.addColorStop(.5, 'rgba(255,236,190,.9)'); sg.addColorStop(1, 'rgba(255,248,225,0)');
+    g.fillStyle = sg; g.fillRect(0, 0, c.width, c.height);
+  }
+  x.globalAlpha = alpha; if (blurPx > .1) x.filter = `blur(${blurPx}px)`;
+  // bayang lembut
+  x.shadowColor = 'rgba(90,55,15,.30)'; x.shadowBlur = 8; x.shadowOffsetY = 3;
+  x.drawImage(c, cx - bx, cy - by); x.restore();
+}
+// Skrip ditulis kiri→kanan (topeng kecerunan lembut)
+function scriptWrite(str, size, cx, cy, k, alpha) {
+  if (k <= 0 || alpha <= .001) return;
+  const font = `400 ${size}px Script`; x.save(); x.font = font; const w = x.measureText(str).width; x.restore();
+  const c = mk(Math.ceil(w + 120), Math.ceil(size * 1.7)), g = c.getContext('2d'); g.font = font; g.textBaseline = 'alphabetic';
+  const by = size * 1.1, gr = g.createLinearGradient(0, 0, c.width, 0);
+  gr.addColorStop(0, '#C2185B'); gr.addColorStop(.5, '#E0407A'); gr.addColorStop(1, '#AD1457');
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,250,240,.95)'; g.lineWidth = size * .07; g.strokeText(str, 60, by);
+  g.fillStyle = gr; g.strokeStyle = gr; g.lineWidth = size * .022; g.fillText(str, 60, by); g.strokeText(str, 60, by);
+  g.globalCompositeOperation = 'destination-in'; const edge = 90, px = lerp(40, c.width - 40 + edge, k);
+  const m = g.createLinearGradient(px - edge, 0, px, 0); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = m; g.fillRect(0, 0, c.width, c.height);
+  // titik dakwat bercahaya di hujung pena
+  g.globalCompositeOperation = 'source-over';
+  x.save(); x.globalAlpha = alpha; x.shadowColor = 'rgba(90,45,20,.28)'; x.shadowBlur = 8; x.shadowOffsetY = 3; x.drawImage(c, cx - c.width / 2, cy - by); x.restore();
+  if (k < 1) { const gx = cx - c.width / 2 + px - edge * .55, gy = cy - size * .3, rg = x.createRadialGradient(gx, gy, 0, gx, gy, 46);
+    rg.addColorStop(0, `rgba(255,236,200,${.75 * alpha})`); rg.addColorStop(1, 'rgba(255,236,200,0)'); x.fillStyle = rg; x.fillRect(gx - 46, gy - 46, 92, 92); }
+}
+// Hiasan pembahagi emas: garis + belah ketupat + gelung kecil
+function divider(cx, cy, half, k, alpha) {
+  if (k <= 0 || alpha <= .001) return; const L = half * eo(k);
+  x.save(); x.globalAlpha = alpha; x.strokeStyle = GOLD; x.fillStyle = GOLD; x.lineWidth = 2;
+  for (const s of [-1, 1]) { const g = x.createLinearGradient(cx + s * 22, 0, cx + s * (22 + L), 0); g.addColorStop(0, GOLD); g.addColorStop(1, 'rgba(200,150,62,0)');
+    x.strokeStyle = g; x.beginPath(); x.moveTo(cx + s * 22, cy); x.lineTo(cx + s * (22 + L), cy); x.stroke();
+    x.strokeStyle = GOLD; x.beginPath(); x.arc(cx + s * 34, cy - 9, 9, s > 0 ? Math.PI * .5 : Math.PI * .5, s > 0 ? Math.PI * 1.9 : Math.PI * 1.1, s < 0); x.stroke(); }
+  x.translate(cx, cy); x.rotate(Math.PI / 4); const d = 9 * es(k); x.fillRect(-d / 2, -d / 2, d, d); x.restore();
+}
+// Ranting bunga emas (sudut)
+function sprig(cx, cy, scale, rot, k, alpha) {
+  if (k <= 0 || alpha <= .001) return; x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(scale, scale); x.globalAlpha = alpha;
+  x.strokeStyle = GOLD; x.fillStyle = 'rgba(200,150,62,.85)'; x.lineWidth = 2.2 / scale; x.lineCap = 'round';
+  const len = 220 * eo(k); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(len * .5, -40, len, -10); x.stroke();
+  for (let i = 1; i <= 6; i++) { const u = i / 7; if (u > eo(k)) break; const px = 220 * u, py = -40 * 2 * u * (1 - u) * 1 - 10 * u * u, s = i % 2 ? 1 : -1, lk = es(clamp((eo(k) - u) * 5));
+    x.save(); x.translate(px, py); x.rotate(s * .9 - .2); x.beginPath(); x.ellipse(16 * lk, 0, 17 * lk, 6.5 * lk, 0, 0, TAU); x.fill(); x.restore(); }
+  if (k > .85) { const bk = es(seg(k, .85, 1)); x.fillStyle = `rgba(242,170,140,${.9 * bk})`;
+    for (let i = 0; i < 5; i++) { const a = i * TAU / 5; x.beginPath(); x.ellipse(220 + Math.cos(a) * 9, -10 + Math.sin(a) * 9, 9 * bk, 6 * bk, a, 0, TAU); x.fill(); }
+    x.fillStyle = GOLD_L; x.beginPath(); x.arc(220, -10, 4 * bk, 0, TAU); x.fill(); }
+  x.restore();
+}
+
+// ── Debu cahaya (bokeh) & kelopak: kedudukan berkala ikut DUR → gelung tepat ──
+const BOKEH = Array.from({ length: 46 }, (_, i) => ({ x: hash(i) * W, y: hash(i + 50) * (H + 200), r: 6 + hash(i + 100) ** 2 * 34, n: 1 + (i % 2),
+  a: .18 + hash(i + 150) * .35, ph: hash(i + 200) * TAU, sw: 10 + hash(i + 250) * 30, gold: hash(i + 300) > .4 }));
+const PETAL = Array.from({ length: 16 }, (_, i) => ({ x: hash(i + 400) * W, y: hash(i + 450) * (H + 300), s: .7 + hash(i + 500) * .7, n: 1 + (i % 3 === 0 ? 1 : 0),
+  ph: hash(i + 550) * TAU, sw: 40 + hash(i + 600) * 70, spin: (i % 2 ? 1 : -1) * (1 + (i % 3)), col: ['#F4B9A0', '#F7C8B4', '#EFA58C', '#FAD6C4'][i % 4] }));
+function drawBokeh(t) {
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (const b of BOKEH) { const y = frac((b.y - b.n * (H + 200) * t / DUR) / (H + 200) + 1) * (H + 200) - 100, px = b.x + Math.sin(P(t) * b.n + b.ph) * b.sw;
+    const tw = .7 + .3 * Math.sin(P(t) * 3 + b.ph), g = x.createRadialGradient(px, y, 0, px, y, b.r);
+    const c = b.gold ? '255,214,150' : '255,240,225'; g.addColorStop(0, `rgba(${c},${b.a * tw})`); g.addColorStop(.6, `rgba(${c},${b.a * tw * .5})`); g.addColorStop(1, `rgba(${c},0)`);
+    x.fillStyle = g; x.beginPath(); x.arc(px, y, b.r, 0, TAU); x.fill(); }
+  x.restore();
+}
+function drawPetals(t) {
+  for (const p of PETAL) { const y = frac((p.y + p.n * (H + 300) * t / DUR) / (H + 300)) * (H + 300) - 150, px = p.x + Math.sin(P(t) * 2 + p.ph) * p.sw;
+    const rot = p.ph + P(t) * p.spin, flip = Math.cos(P(t) * 3 * p.n + p.ph);
+    x.save(); x.translate(px, y); x.rotate(rot); x.scale(p.s, p.s * (.35 + .65 * Math.abs(flip)));
+    x.fillStyle = p.col; x.globalAlpha = .75; x.beginPath(); x.moveTo(0, -16); x.bezierCurveTo(14, -12, 14, 10, 0, 16); x.bezierCurveTo(-14, 10, -14, -12, 0, -16); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(-3, -4, 3, 8, .3, 0, TAU); x.fill(); x.restore(); }
+}
+// Daun palma (siluet lembut di sudut atas, berayun) — ilham foto di bawah pokok palma
+function palm(cx, cy, scale, rot, t, ph) {
+  x.save(); x.translate(cx, cy); x.rotate(rot + Math.sin(P(t) * 2 + ph) * .025); x.scale(scale, scale);
+  x.fillStyle = 'rgba(90,130,70,.10)';
+  for (let i = 0; i < 15; i++) { const a = -1.2 + i * .17 + Math.sin(P(t) * 2 + ph + i * .4) * .02, L = 420 + 60 * Math.sin(i * 1.7);
+    x.save(); x.rotate(a); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(L * .5, -22, L, 4); x.quadraticCurveTo(L * .5, 12, 0, 0); x.fill(); x.restore(); }
+  x.restore();
+}
+// Cahaya bocor (light leak) — gumpalan hangat bergerak berkala
+function leaks(t, boost) {
+  x.save(); x.globalCompositeOperation = 'screen';
+  const L = [[.85, .1, 620, '255,226,170', .5, 0], [.1, .4, 520, '255,210,225', .3, 2], [.75, .8, 560, '255,200,220', .25, 4], [.2, .92, 480, '255,228,236', .3, 1]];
+  for (const [ux, uy, r, c, a, ph] of L) { const px = ux * W + Math.sin(P(t) + ph) * 90, py = uy * H + Math.cos(P(t) + ph * 1.3) * 70, aa = Math.min(1, a * (.75 + .25 * Math.sin(P(t) * 2 + ph)) + boost * .6);
+    const g = x.createRadialGradient(px, py, 0, px, py, r * (1 + boost * .8)); g.addColorStop(0, `rgba(${c},${aa})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  // kilauan matahari sudut kanan atas (macam foto)
+  const sx = W * .88, sy = H * .08, rg = x.createRadialGradient(sx, sy, 0, sx, sy, 380); rg.addColorStop(0, 'rgba(255,250,220,.95)'); rg.addColorStop(.25, 'rgba(255,228,150,.4)'); rg.addColorStop(1, 'rgba(255,220,150,0)');
+  x.fillStyle = rg; x.fillRect(0, 0, W, H);
+  x.globalAlpha = .18; x.strokeStyle = 'rgba(255,230,190,1)';
+  for (let i = 0; i < 9; i++) { const a = 1.9 + i * .16 + Math.sin(P(t) + i) * .02; x.lineWidth = 18 + (i % 3) * 14; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(a) * 1400, sy + Math.sin(a) * 1400); x.stroke(); }
+  x.restore();
+}
+
+// ── Polaroid ──
+// Setiap polaroid: turun dari atas sambil berayun, mendarat, foto 'membangun' dari sepia kabur ke warna.
+const POL = [
+  { i: 0, t0: 1.2, land: 4.6, cx: 540, cy: 1060, rot: -.035, from: [180, -720, -.45] },
+];
+function drawPolaroid(p, t, out) {
+  const ph = PHOTOS[p.i]; if (!ph || t < p.t0) return;
+  const k = seg(t, p.t0, p.land), m = eio(k);
+  // lengkung jatuh daun: x berayun
+  let px = lerp(p.from[0], p.cx, m) + Math.sin(k * Math.PI * 2.2) * 70 * (1 - k), py = lerp(p.from[1], p.cy, eo(k));
+  let rot = lerp(p.from[2], p.rot, eo(k)) + Math.sin(k * Math.PI * 3) * .12 * (1 - k);
+  const settle = Math.max(0, t - p.land), bounce = Math.exp(-settle * 3) * Math.sin(settle * 9) * .015 * (t > p.land);
+  rot += bounce;
+  // terapung lembut selepas mendarat
+  const fl = es(seg(t, p.land, p.land + 2)); py += Math.sin((t - p.land) * .9 + p.i * 2) * 6 * fl; rot += Math.sin((t - p.land) * .7 + p.i) * .006 * fl;
+  // keluar: hanyut ke atas & pudar
+  const ok = es(seg(t, 26.0, 28.4)); py -= ok * 60 * (1 + p.i * .3); const alpha = (1 - ok) * es(seg(t, p.t0, p.t0 + .5));
+  if (alpha <= .001) return;
+  const dev = es(seg(t, p.land - .6, p.land + 1.4));     // pembangunan foto (cepat)
+  const sc = (1 + (1 - eo(k)) * .12) * (1 + Math.exp(-settle * 4) * Math.sin(settle * 13) * .045 * (t > p.land));
+  x.save(); x.translate(px, py); x.rotate(rot); x.scale(sc, sc); x.globalAlpha = alpha;
+  // bayang
+  x.shadowColor = 'rgba(110,70,30,.28)'; x.shadowBlur = 40 - 16 * fl; x.shadowOffsetX = 8; x.shadowOffsetY = 18 + 16 * (1 - k);
+  x.drawImage(ph.sep, -ph.w / 2, -ph.h / 2); x.shadowColor = 'transparent';
+  x.globalAlpha = alpha * dev; x.drawImage(ph.col, -ph.w / 2, -ph.h / 2);
+  // kilauan kaca menyapu selepas foto siap
+  const gk = seg(t, p.land + 2.6, p.land + 4.2);
+  if (gk > 0 && gk < 1) { x.globalAlpha = alpha * .5; x.globalCompositeOperation = 'screen'; const gx = lerp(-ph.w, ph.w, gk), gg = x.createLinearGradient(gx - 80, -ph.h / 2, gx + 80, ph.h / 2);
+    gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(.5, 'rgba(255,250,235,.9)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(-ph.w / 2 + PB, -ph.h / 2 + PB, PW, PH); x.globalCompositeOperation = 'source-over'; }
+  // tulisan tangan di bawah foto
+  x.globalAlpha = alpha * es(seg(t, p.land + 1.2, p.land + 2.6)); x.fillStyle = '#C2185B'; x.font = '400 56px Script'; x.textAlign = 'center';
+  x.fillText(CAPS[p.i], 0, ph.h / 2 - 38);
+  // pita washi di atas
+  x.globalAlpha = alpha * .85; x.rotate(p.i ? .12 : -.1); x.fillStyle = 'rgba(244,170,200,.8)'; x.fillRect(-80, -ph.h / 2 - 24, 160, 46);
+  x.fillStyle = 'rgba(255,255,255,.35)'; for (let s = -70; s < 80; s += 20) x.fillRect(s, -ph.h / 2 - 24, 8, 46);
+  // pelekat hati di sudut (pop masuk selepas mendarat)
+  const hk2 = eob(seg(t, p.land + .6, p.land + 1.3));
+  if (hk2 > 0) { x.rotate(p.i ? -.12 : .1); x.save(); x.translate(ph.w / 2 - 34, -ph.h / 2 + 40); x.rotate(.25); x.scale(hk2, hk2); x.globalAlpha = alpha;
+    x.shadowColor = 'rgba(150,60,60,.3)'; x.shadowBlur = 8; x.shadowOffsetY = 3; heart(0, 0, 46, '#E8467C'); x.shadowColor = 'transparent';
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(-14, -14, 8, 5, -.6, 0, TAU); x.fill(); x.restore(); }
+  x.restore();
+}
+function heart(cx, cy, s, col) { x.fillStyle = col; x.beginPath(); x.moveTo(cx, cy + s * .35);
+  x.bezierCurveTo(cx - s * .9, cy - s * .2, cx - s * .45, cy - s * .85, cx, cy - s * .38); x.bezierCurveTo(cx + s * .45, cy - s * .85, cx + s * .9, cy - s * .2, cx, cy + s * .35); x.fill(); }
+
+
+// ── Daun hijau (bucu) + bunga jejarum koral — gugusan dipra-lukis, berayun berkala ──
+const LEAF = [];
+function leaf(g, len, wid, c1, c2) {
+  const gr = g.createLinearGradient(0, -wid, 0, wid); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(len * .3, -wid, len * .72, -wid * .85, len, 0); g.bezierCurveTo(len * .72, wid * .85, len * .3, wid, 0, 0); g.fill();
+  g.strokeStyle = 'rgba(235,245,205,.45)'; g.lineWidth = Math.max(1, wid * .07); g.beginPath(); g.moveTo(len * .04, 0); g.quadraticCurveTo(len * .5, -wid * .1, len * .94, 0); g.stroke();
+  g.strokeStyle = 'rgba(235,245,205,.18)'; g.lineWidth = 1;
+  for (let i = 1; i < 6; i++) { const u = i / 6.5; g.beginPath(); g.moveTo(len * u, -wid * .05); g.lineTo(len * (u + .1), -wid * .6 * Math.sin(Math.PI * u)); g.moveTo(len * u, wid * .03); g.lineTo(len * (u + .1), wid * .6 * Math.sin(Math.PI * u)); g.stroke(); }
+}
+function ixora(g, r) {
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, d = r * .55 * Math.sqrt(i / 9), px = Math.cos(a) * d, py = Math.sin(a) * d;
+    g.fillStyle = i % 2 ? '#F08A6E' : '#F6A285';
+    for (let k = 0; k < 4; k++) { const b = k * Math.PI / 2 + i; g.beginPath(); g.ellipse(px + Math.cos(b) * r * .16, py + Math.sin(b) * r * .16, r * .17, r * .1, b, 0, TAU); g.fill(); }
+    g.fillStyle = '#FCE3C8'; g.beginPath(); g.arc(px, py, r * .05, 0, TAU); g.fill(); }
+}
+// Gugusan: dahan dari asal (0,0) memancar ke sudut dalam [a0,a1] (radian), daun berselang-seli
+function cluster(seed, size, a0, a1, nb, flowers) {
+  const c = mk(size, size), g = c.getContext('2d'); let s = seed; const r = () => (s = (s * 1664525 + 1013904223) >>> 0, s / 4294967296);
+  const GREENS = [['#8DB574', '#4F7E46'], ['#7AA563', '#3E6B3C'], ['#9CC083', '#5A8A4C'], ['#6E9A5A', '#355E35']];
+  g.lineCap = 'round';
+  for (let b = 0; b < nb; b++) {
+    const ang = lerp(a0, a1, (b + .5) / nb) + (r() - .5) * .15, L = size * (.6 + r() * .32), bend = (r() - .5) * .5;
+    const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20, aa = ang + bend * u * u; pts.push([Math.cos(aa) * L * u, Math.sin(aa) * L * u, aa]); }
+    g.strokeStyle = '#5B7A45'; g.lineWidth = 5; g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
+    for (let i = 3; i <= 20; i += 2) { const [px, py, aa] = pts[i], u = i / 20, side = (i / 2) % 2 ? 1 : -1, ll = size * (.2 - .1 * u) * (.85 + r() * .3);
+      const gc = GREENS[Math.floor(r() * 4)]; g.save(); g.translate(px, py); g.rotate(aa + side * (.75 + r() * .3)); leaf(g, ll, ll * .32, gc[0], gc[1]); g.restore(); }
+    const [tx, ty, ta] = pts[20]; g.save(); g.translate(tx, ty); g.rotate(ta); leaf(g, size * .12, size * .04, '#A6C98B', '#5E8E4E'); g.restore();
+    if (flowers && b % 2 === 0) { const [fx, fy] = pts[14]; g.save(); g.translate(fx, fy); ixora(g, size * .07); g.restore(); }
+  }
+  return c;
+}
+function buildLeaves() {
+  const top = mk(460, 460), tg = top.getContext('2d'); tg.drawImage(cluster(11, 460, .04, .42, 2, true), 0, 0); tg.drawImage(cluster(17, 460, 1.18, 1.5, 2, true), 0, 0);
+  const tl = top, bl = cluster(29, 360, .05, 1.45, 4, true);
+  const fg = mk(420, 420), fgc = fg.getContext('2d'); fgc.filter = 'blur(7px)'; fgc.drawImage(cluster(53, 420, .2, 1.2, 3, false), 0, 0);
+  //            img, ax, ay, flipX, rot, fasa, alfa, latarDepan
+  LEAF.push([tl, -14, -14, false, 0, 0, 1, false], [tl, W + 14, -14, true, 0, 1.7, 1, false],
+            [bl, -10, H + 10, false, 0, 3.1, .95, false], [bl, W + 10, H + 10, true, 0, 4.4, .95, false],
+            [fg, -90, 1000, false, -.4, 2.2, .6, true], [fg, W + 90, 1240, true, -.25, 5.3, .55, true]);
+}
+function drawLeaves(t, front) {
+  for (const [img, ax, ay, fx, rot, ph, al, fr] of LEAF) { if (fr !== front) continue;
+    x.save(); x.translate(ax, ay); x.scale(fx ? -1 : 1, ay > H / 2 && !fr ? -1 : 1); x.rotate(rot + Math.sin(P(t) * 2 + ph) * .03 + Math.sin(P(t) * 5 + ph * 2) * .008);
+    x.globalAlpha = al; x.shadowColor = 'rgba(60,80,40,.25)'; x.shadowBlur = 16; x.shadowOffsetY = 8;
+    x.drawImage(img, 0, fr ? -img.height / 2 : 0);
+    x.restore(); }
+}
+
+// ── Pas filem ──
+// 1) FilmPost dari Lemo-Opuscar (gaya Silent Film, engine/film.js) dalam mod warna: density tidak sekata, flicker, S-curve,
+//    hujung print, halation, calar menegak putus-putus (putih/gelap), kabus terbakar coklat di tepi, vinyet, grain perak 2 oktaf,
+//    gate weave + lompatan perforasi. 2) damage(): habuk, rambut tersangkut di gate, tompok. 3) Pas akhir (WebGL2): halation
+//    oren hangat, split-tone lembut, dan film burn pada sambungan gelung.
+const FILM = { strength: .2, sepia: .04, color: 1, grain: .55, scratches: .5, burn: .2, vignette: .3, halation: .3, black: .035, white: .985, contrast: 1.05, dust: .5 };
+let FP, PC, pg, gl, prog, tex, U = {};
+const FS = `#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+uniform sampler2D src; uniform float burn, time, aspect;
+void main(){
+  vec3 c=texture(src,v).rgb, b=texture(src,v,5.).rgb;
+  vec3 hb=max(b-.86,0.); c+=vec3(1.,.38,.16)*dot(hb,vec3(.5,.35,.15))*.9 + b*.015;   // halation hangat
+  float l=dot(c,vec3(.299,.587,.114));
+  c+=vec3(-.015,.01,.02)*(1.-l)+vec3(.025,.01,-.025)*l;                               // split-tone lembut
+  if(burn>0.){ float d=length((v-vec2(1.05,.72))*vec2(aspect,1.));                     // film burn dari tepi kanan
+    float bm=burn*1.45-d*1.5+.12*sin(v.y*8.+time*5.)+.08*sin(v.x*13.-time*3.);
+    vec3 bc=mix(vec3(1.,.45,.16),vec3(1.,.95,.82),clamp(bm-.35,0.,1.));
+    c=mix(c,bc,clamp(bm,0.,1.)); c+=vec3(1.,.62,.32)*burn*.25; }
+  o=vec4(clamp(c,0.,1.),1.);
+}`;
+function initGL() {
+  FP = new FilmPost(W, H); PC = mk(W, H); pg = PC.getContext('2d');
+  gl = GLC.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec2 p; out vec2 v; void main(){ v=p*.5+.5; gl_Position=vec4(p,0.,1.); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  for (const n of ['src', 'burn', 'time', 'aspect']) U[n] = gl.getUniformLocation(prog, n);
+  gl.uniform1i(U.src, 0); gl.uniform1f(U.aspect, W / H); gl.viewport(0, 0, W, H);
+}
+function filmPass(t) {
+  const frame = Math.floor(t * 24 + 1e-6);                  // kerosakan filem berubah pada 24 fps
+  const out = FP.render(cv, { ...FILM, frame });
+  pg.setTransform(1, 0, 0, 1, 0, 0); pg.drawImage(out, 0, 0); damage(pg, 0, 0, W, H, frame, FILM.strength, { hair: 0, blotch: 0 });
+  gl.useProgram(prog); gl.viewport(0, 0, W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, PC); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1f(U.time, t);
+  gl.uniform1f(U.burn, 0);   // naik 26.3–27.6 s, surut ke 29.4 s
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+
+// ── Elemen ceria (semua berkala ikut DUR → gelung lancar) ──
+let CLOUD = [];
+function buildClouds() {
+  for (let k = 0; k < 3; k++) { const c = mk(520, 240), g = c.getContext('2d'); g.filter = 'blur(6px)'; let s = 91 + k * 37; const r = () => (s = (s * 1664525 + 1013904223) >>> 0, s / 4294967296);
+    for (let i = 0; i < 9; i++) { const px = 90 + r() * 340, py = 150 - Math.sin((px - 90) / 340 * Math.PI) * 60 - r() * 30, rr = 40 + r() * 45;
+      const gg = g.createRadialGradient(px, py - rr * .3, 0, px, py, rr); gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = gg; g.beginPath(); g.arc(px, py, rr, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(90, 150, 340, 30); CLOUD.push(c); }
+}
+function drawClouds(t) {
+  const C = [[0, .05, 120, .9, .8], [1, .55, 300, .7, .65], [2, .3, 560, .55, .55], [0, .8, 760, .5, .45]];
+  for (const [i, u0, y, sc, a] of C) { const u = frac(u0 + t / DUR), px = u * (W + 700) - 600;
+    x.save(); x.globalAlpha = a; x.translate(px, y); x.scale(sc, sc); x.drawImage(CLOUD[i], 0, 0); x.restore(); }
+}
+const BUNT = ['#F7A8A8', '#FFD27A', '#9ED8C8', '#A9CBEF', '#F9C3D6', '#FFE6A3'];
+function drawBunting(t) {
+  for (const [y0, sag, off, sc] of [[30, 120, 0, 1], [10, 70, 35, .8]]) {
+    const yAt = px => y0 + sag * (1 - Math.pow((px - 540) / 600, 2)) + Math.sin(P(t) * 2 + px * .004 + off) * 6;
+    x.save(); x.strokeStyle = 'rgba(150,120,90,.6)'; x.lineWidth = 2; x.beginPath(); for (let px = -20; px <= W + 20; px += 20) px > -20 ? x.lineTo(px, yAt(px)) : x.moveTo(px, yAt(px)); x.stroke();
+    let i = 0; for (let px = 10 + off; px < W; px += 74 * sc, i++) { const py = yAt(px), rot = Math.sin(P(t) * 3 + i * .9) * .08;
+      x.save(); x.translate(px, py); x.rotate(rot); x.fillStyle = BUNT[i % BUNT.length]; x.beginPath(); x.moveTo(-26 * sc, 0); x.lineTo(26 * sc, 0); x.lineTo(0, 58 * sc); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.moveTo(-26 * sc, 0); x.lineTo(0, 0); x.lineTo(-4 * sc, 40 * sc); x.closePath(); x.fill(); x.restore(); }
+    x.restore(); }
+}
+// kapal terbang kertas: laluan berkala, jejak putus-putus
+const PLANES = [[.15, 2, 1180, 90, 1.6], [.65, 2, 1420, 70, 1.35]];   // 2 lintasan / 30 s → berkala
+function planeAt(u, y0, amp) { return [lerp(-180, W + 180, u), y0 - u * 260 + Math.sin(u * TAU * 1.3) * amp]; }
+function drawPlanes(t) {
+  for (const [ph, n, y0, amp, sc] of PLANES) { const u = frac(ph + n * t / DUR);
+    x.save(); x.fillStyle = 'rgba(90,130,175,.7)';
+    for (let k = 1; k < 26; k++) { const uk = u - k * .012; if (uk < 0) break; const [px, py] = planeAt(uk, y0, amp); if (k % 2) { x.globalAlpha = .7 * (1 - k / 26); x.beginPath(); x.arc(px, py + 8, 3.2, 0, TAU); x.fill(); } }
+    x.restore();
+    const [px, py] = planeAt(u, y0, amp), [qx, qy] = planeAt(u + .002, y0, amp), a = Math.atan2(qy - py, qx - px);
+    x.save(); x.translate(px, py); x.rotate(a); x.scale(sc, sc); x.shadowColor = 'rgba(50,80,120,.4)'; x.shadowBlur = 12; x.shadowOffsetY = 12;
+    x.fillStyle = '#F4F9FF'; x.beginPath(); x.moveTo(46, 0); x.lineTo(-34, -26); x.lineTo(-18, 2); x.closePath(); x.fill(); x.shadowColor = 'transparent';
+    x.fillStyle = '#B9D3EC'; x.beginPath(); x.moveTo(46, 0); x.lineTo(-18, 2); x.lineTo(-30, 20); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(80,120,170,.8)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(46, 0); x.lineTo(-18, 2); x.stroke(); x.restore(); }
+}
+// rama-rama: laluan Lissajous berkala, kepak berkelip
+const BFLY = [[180, 820, 120, 160, 2, 3, 0, '#FFD98A', '#E6A93C'], [900, 760, 110, 200, 3, 2, 1.5, '#B9DDF5', '#6FA8DC'], [860, 1560, 140, 90, 2, 1, 3.2, '#F9B9D2', '#E0407A'], [170, 1450, 100, 130, 1, 2, 4.4, '#F7C6DA', '#C2185B']];
+function drawButterflies(t) {
+  for (const [cx, cy, ax, ay, a, b, ph, c1, c2] of BFLY) {
+    const px = cx + Math.sin(P(t) * a + ph) * ax, py = cy + Math.sin(P(t) * b + ph * 1.7) * ay, dx = Math.cos(P(t) * a + ph) * a * ax;
+    const flap = .25 + .75 * Math.abs(Math.sin(P(t) * 86 + ph * 3));
+    x.save(); x.translate(px, py); x.rotate(Math.sin(P(t) * 4 + ph) * .25 + (dx > 0 ? .15 : -.15)); x.scale(1.35, 1.35);
+    for (const sgn of [-1, 1]) { x.save(); x.scale(sgn * flap, 1);
+      const g = x.createLinearGradient(0, -30, 34, 20); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g;
+      x.beginPath(); x.moveTo(0, -2); x.bezierCurveTo(14, -40, 46, -34, 34, -6); x.bezierCurveTo(30, 4, 10, 4, 0, 0); x.fill();
+      x.beginPath(); x.moveTo(0, 2); x.bezierCurveTo(26, 6, 30, 30, 14, 30); x.bezierCurveTo(6, 30, 2, 14, 0, 4); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(24, -18, 4, 0, TAU); x.fill(); x.restore(); }
+    x.fillStyle = '#5A4636'; x.beginPath(); x.ellipse(0, 4, 3, 16, 0, 0, TAU); x.fill();
+    x.strokeStyle = '#5A4636'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -10); x.quadraticCurveTo(-6, -22, -10, -26); x.moveTo(0, -10); x.quadraticCurveTo(6, -22, 10, -26); x.stroke();
+    x.restore(); }
+}
+// konfeti: hujan lembut berkala + letupan (korus 7.4 s; sambungan gelung 26.2 s)
+const CONF_C = ['#F48FB1', '#FFD27A', '#FFFFFF', '#F8BBD0', '#E8467C', '#E6C27A', '#A9CBEF'];
+const CONF = Array.from({ length: 34 }, (_, i) => ({ x: hash(i + 700) * W, y: hash(i + 750) * (H + 200), n: 1 + (i % 2), ph: hash(i + 800) * TAU, w: 10 + hash(i + 850) * 10, c: CONF_C[i % 7], sw: 30 + hash(i + 900) * 50 }));
+const BURST = Array.from({ length: 90 }, (_, i) => ({ a: hash(i + 1000) * TAU, v: 500 + hash(i + 1100) * 900, w: 10 + hash(i + 1200) * 12, c: CONF_C[i % 7], spin: (hash(i + 1300) - .5) * 20, ph: hash(i + 1400) * TAU }));
+function piece(px, py, w, rot, flip, c, a) { x.save(); x.translate(px, py); x.rotate(rot); x.scale(1, .25 + .75 * Math.abs(flip)); x.globalAlpha = a; x.fillStyle = c; x.fillRect(-w / 2, -w * .3, w, w * .6); x.restore(); }
+function drawConfetti(t) {
+  for (const p of CONF) { const py = frac((p.y + p.n * (H + 200) * t / DUR) / (H + 200)) * (H + 200) - 100, px = p.x + Math.sin(P(t) * 2 + p.ph) * p.sw;
+    piece(px, py, p.w, p.ph + P(t) * 3 * p.n, Math.cos(P(t) * 5 * p.n + p.ph), p.c, .85); }
+  for (const [t0, ox, oy, up] of [[7.35, 540, 430, .55], [26.0, 540, 1950, 1.0]]) { const dt = t - t0; if (dt < 0 || dt > 4.2) continue;
+    for (const b of BURST) { let a = b.a; if (up > .9) a = -Math.PI / 2 + (b.a / TAU - .5) * 2.2;
+      const drag = (1 - Math.exp(-dt * 2.2)) / 2.2, px = ox + Math.cos(a) * b.v * drag + Math.sin(dt * 3 + b.ph) * 20 * dt,
+            py = oy + Math.sin(a) * b.v * drag * (up > .9 ? 1.6 : 1) + 160 * dt * dt * .5 * (up > .9 ? .6 : 1);
+      piece(px, py, b.w, b.ph + dt * b.spin, Math.cos(dt * 9 + b.ph), b.c, 1 - es(seg(dt, 3.0, 4.2))); } }
+}
+
+
+// ── Tema pink (kad jemputan): ros, peoni, daisy, langsir satin, lampu kelip-kelip, reben bow ──
+function rose(g, r, c1, c2, c3) {
+  for (let L = 0; L < 4; L++) { const n = 5 + (L < 2 ? 1 : 0), rr = r * (1 - L * .21);
+    for (let i = 0; i < n; i++) { const a = i * TAU / n + L * .62, px = Math.cos(a) * rr * .42, py = Math.sin(a) * rr * .42;
+      const gg = g.createRadialGradient(0, 0, rr * .1, px, py, rr * .75); gg.addColorStop(0, c3); gg.addColorStop(.55, c2); gg.addColorStop(1, c1);
+      g.fillStyle = gg; g.beginPath(); g.ellipse(px, py, rr * .56, rr * .44, a, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(1, r * .02); g.beginPath(); g.ellipse(px, py, rr * .56, rr * .44, a, -.9, .9); g.stroke(); } }
+  g.strokeStyle = c3; g.globalAlpha = .55; g.lineWidth = r * .045; g.beginPath();
+  for (let k = 0; k < 40; k++) { const a = k * .45, rr = r * .26 * (1 - k / 44); k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.stroke(); g.globalAlpha = 1;
+}
+function daisy(g, r) {
+  g.fillStyle = '#FFFFFF'; for (let i = 0; i < 9; i++) { const a = i * TAU / 9; g.beginPath(); g.ellipse(Math.cos(a) * r * .55, Math.sin(a) * r * .55, r * .5, r * .18, a, 0, TAU); g.fill(); }
+  g.fillStyle = '#F2C14E'; g.beginPath(); g.arc(0, 0, r * .28, 0, TAU); g.fill();
+}
+const ROSES = [];
+function roseCluster(seed, w, h, spots) {
+  const c = mk(w, h), g = c.getContext('2d'); let s = seed; const r = () => (s = (s * 1664525 + 1013904223) >>> 0, s / 4294967296);
+  g.shadowColor = 'rgba(150,60,90,.25)'; g.shadowBlur = 14; g.shadowOffsetY = 6;
+  for (let i = 0; i < 14; i++) { const gc = [['#8DB574', '#4F7E46'], ['#7AA563', '#3E6B3C']][i % 2]; g.save(); g.translate(w * (.15 + r() * .7), h * (.25 + r() * .6)); g.rotate(r() * TAU); leaf(g, 90 + r() * 60, 32, gc[0], gc[1]); g.restore(); }
+  for (const [ux, uy, rr, kind] of spots) { g.save(); g.translate(ux * w, uy * h); g.rotate(r() * TAU);
+    if (kind === 'p') rose(g, rr, '#FFE3EC', '#F59BBC', '#D94E86');
+    else if (kind === 'w') rose(g, rr, '#FFFFFF', '#FFF3E6', '#EBD2B5');
+    else if (kind === 'l') rose(g, rr, '#FFF0F5', '#F9C4D6', '#EE8FB0');
+    else daisy(g, rr);
+    g.restore(); }
+  return c;
+}
+function buildRoses() {
+  ROSES.push([roseCluster(7, 460, 330, [[.62, .55, 95, 'p'], [.32, .62, 78, 'w'], [.82, .3, 60, 'l'], [.12, .35, 22, 'd'], [.45, .25, 20, 'd'], [.9, .78, 24, 'd'], [.2, .85, 18, 'd']]), W - 120, H - 120, false, .85, -.15],
+             [roseCluster(19, 460, 330, [[.62, .55, 88, 'p'], [.3, .6, 70, 'l'], [.85, .35, 56, 'w'], [.15, .3, 20, 'd'], [.5, .2, 18, 'd'], [.92, .8, 22, 'd']]), 120, H - 120, true, .85, -.15],
+             [roseCluster(41, 380, 280, [[.6, .45, 70, 'p'], [.3, .5, 56, 'w'], [.85, .7, 44, 'l'], [.2, .2, 18, 'd'], [.55, .82, 16, 'd']]), W - 30, 800, false, .8, -1.2], [roseCluster(53, 380, 280, [[.6, .45, 66, 'l'], [.3, .5, 58, 'p'], [.85, .7, 40, 'w'], [.2, .2, 18, 'd'], [.55, .82, 16, 'd']]), 30, 1300, true, .8, -1.1]);
+}
+function drawRoses(t) {
+  for (const [img, ax, ay, fx, sc, rot] of ROSES) { x.save(); x.translate(ax, ay); if (fx) x.scale(-1, 1); x.scale(sc, sc); x.rotate(rot + Math.sin(P(t) * 2 + ax) * .012);
+    x.drawImage(img, -img.width / 2, -img.height / 2); x.restore(); }
+  // reben bow pink di bawah tengah
+  x.save(); x.translate(W / 2, 1878); x.rotate(Math.sin(P(t) * 2) * .015);
+  const sat = (x0, x1) => { const g = x.createLinearGradient(x0, -40, x1, 40); g.addColorStop(0, '#F8BBD0'); g.addColorStop(.45, '#F06292'); g.addColorStop(.6, '#F9C6D9'); g.addColorStop(1, '#D94E86'); return g; };
+  x.shadowColor = 'rgba(150,40,80,.3)'; x.shadowBlur = 12; x.shadowOffsetY = 5;
+  for (const sgn of [-1, 1]) { x.fillStyle = sat(0, sgn * 120);
+    x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(sgn * 50, -70, sgn * 140, -50, sgn * 120, 0); x.bezierCurveTo(sgn * 140, 40, sgn * 50, 50, 0, 0); x.fill();
+    x.beginPath(); x.moveTo(sgn * 6, 8); x.quadraticCurveTo(sgn * 40, 50, sgn * 70, 90); x.lineTo(sgn * 44, 96); x.quadraticCurveTo(sgn * 22, 54, 0, 14); x.fill(); }
+  x.fillStyle = '#E0407A'; x.beginPath(); x.ellipse(0, 2, 20, 18, 0, 0, TAU); x.fill(); x.shadowColor = 'transparent';
+  x.fillStyle = '#FFFFFF'; x.globalAlpha = .9; x.beginPath(); x.moveTo(0, -10); x.lineTo(9, 2); x.lineTo(0, 14); x.lineTo(-9, 2); x.closePath(); x.fill();
+  x.restore();
+}
+function drawDrape(t) {
+  // langsir satin pink: dua lengkung dari atas
+  const sw = (x0, x1, sag, ph) => { const k = Math.sin(P(t) * 2 + ph) * 5;
+    const g = x.createLinearGradient(0, 0, 0, sag + 40); g.addColorStop(0, '#F48FB1'); g.addColorStop(.45, '#F9C6D9'); g.addColorStop(.75, '#EE7FA8'); g.addColorStop(1, '#D94E86');
+    x.fillStyle = g; x.beginPath(); x.moveTo(x0, -10); x.lineTo(x1, -10); x.lineTo(x1, 10); x.quadraticCurveTo((x0 + x1) / 2, sag * 2 + k, x0, 10); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 3;
+    for (const f of [.35, .6, .82]) { x.beginPath(); x.moveTo(x0 + 10, 4); x.quadraticCurveTo((x0 + x1) / 2, sag * 2 * f + k * f, x1 - 10, 4); x.stroke(); }
+  };
+  x.save(); x.shadowColor = 'rgba(160,60,100,.25)'; x.shadowBlur = 16; x.shadowOffsetY = 8;
+  sw(-40, 560, 95, 0); sw(520, 1120, 95, 1.3); x.restore();
+  // lampu kelip-kelip
+  const yAt = px => 40 + 130 * (1 - Math.pow((px - 540) / 600, 2)) + Math.sin(P(t) * 2 + px * .005) * 4;
+  x.save(); x.strokeStyle = 'rgba(120,90,70,.45)'; x.lineWidth = 1.5; x.beginPath(); for (let px = -20; px <= W + 20; px += 20) px > -20 ? x.lineTo(px, yAt(px)) : x.moveTo(px, yAt(px)); x.stroke();
+  for (let i = 0, px = 10; px < W; px += 46, i++) { const py = yAt(px) + 9, tw = .55 + .45 * Math.sin(P(t) * (3 + i % 4) + i * 1.7);
+    const g = x.createRadialGradient(px, py, 0, px, py, 24); g.addColorStop(0, `rgba(255,200,90,${.55 * tw})`); g.addColorStop(1, 'rgba(255,200,90,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, 24, 0, TAU); x.fill();
+    x.fillStyle = `rgb(255,${Math.round(215 + 30 * tw)},${Math.round(130 + 80 * tw)})`; x.strokeStyle = 'rgba(200,140,60,.7)'; x.lineWidth = 1;
+    x.beginPath(); x.ellipse(px, py, 5, 7, 0, 0, TAU); x.fill(); x.stroke(); }
+  // simpulan ros di atas sambungan langsir
+  for (const [px, py, rr] of [[540, 18, 34], [30, 16, 30], [1050, 16, 30]]) { x.save(); x.translate(px, py); rose(x, rr, '#FFE3EC', '#F59BBC', '#D94E86'); x.restore(); }
+  x.restore();
+}
+
+// ── Kerangka utama ──
+window.render = function (t) {
+  t = ((t % DUR) + DUR) % DUR; const o = OUT(t);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over';
+  x.drawImage(BG, 0, 0);
+  // Ken Burns perlahan seluruh latar (berkala)
+  palm(-60, -40, 1.15, .55, t, 0); palm(W + 60, 60, 1.0, Math.PI - .35, t, 2);
+  drawLeaves(t, false);
+  drawClouds(t);
+  leaks(t, 0);
+  x.save(); x.globalAlpha = .3; x.drawImage(ARCH, 0, H - 420 + 10); x.restore();
+  drawBokeh(t);
+
+  // halo lembut di belakang kandungan
+  const hk = es(seg(t, 1.0, 4.0)) * o;
+  if (hk > 0) { const g = x.createRadialGradient(W / 2, 1000, 50, W / 2, 1000, 700); g.addColorStop(0, `rgba(255,252,245,${.8 * hk})`); g.addColorStop(1, 'rgba(255,252,245,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+
+  const tk = es(seg(t, 5.0, 8.0)) * o, sk = es(seg(t, 10.8, 13.0)) * o;
+  for (const [cy, rx, ry, a] of [[420, 600, 260, .92 * tk], [1660, 620, 250, .95 * sk]]) { if (a <= 0) continue;
+    x.save(); x.translate(W / 2, cy); x.scale(1, ry / rx); const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(255,250,242,${a})`); g.addColorStop(.6, `rgba(255,250,242,${a * .6})`); g.addColorStop(1, 'rgba(255,250,242,0)');
+    x.fillStyle = g; x.fillRect(-rx, -rx, rx * 2, rx * 2); x.restore(); }
+  drawPlanes(t); drawButterflies(t);
+  // polaroid
+  for (const p of POL) drawPolaroid(p, t, o);
+  drawRoses(t); drawDrape(t);
+
+  // ── Tajuk ──
+  const tUp = (a, b) => { const k = es(seg(t, a, b)); return [k * o, (1 - eo(seg(t, a, b))) * 30 - (1 - o) * 40, (1 - k) * 8 + (1 - o) * 6]; };
+  { const [a, dy, bl] = tUp(5.4, 7.4); const sp = lerp(22, 9, eo(seg(t, 5.4, 8.3)));
+    goldText('MAJLIS PERSARAAN', '700 62px Serif', 62, sp, W / 2, 262 + dy, a, null, bl); }
+  divider(W / 2, 312, 230, seg(t, 6.4, 8.2), o);
+  const shine = frac((t - 11) / 7); const sh = t > 11 && t < 26 ? shine : null;
+  { const [a, dy, bl] = tUp(7.35, 8.4); const ps = eob(seg(t, 7.35, 8.5)) * lerp(1, .96, 1 - o); x.save(); x.translate(W / 2, 410); x.scale(ps, ps); x.translate(-W / 2, -410);
+    goldText('CG NOORALIZA', '700 122px Serif', 122, 1, W / 2, 448, a, sh, bl); x.restore(); }
+  { const [a, dy, bl] = tUp(8.2, 9.2); const ps = eob(seg(t, 8.2, 9.3)); x.save(); x.translate(W / 2, 530); x.scale(ps, ps); x.translate(-W / 2, -530);
+    goldText('BINTI ALI', '700 98px Serif', 98, 8, W / 2, 562, a, sh === null ? null : frac(shine - .12), bl); x.restore(); }
+
+  // ── Slogan skrip ──
+  scriptWrite('Lambaian Kasih,', 142, W / 2 - 30, 1600, eio(seg(t, 11.4, 14.0)), o);
+  scriptWrite('Titipan Budi', 142, W / 2 + 60, 1752, eio(seg(t, 13.8, 16.2)), o);
+  divider(W / 2, 1812, 170, seg(t, 15.8, 17.6), o);
+
+  drawPetals(t); drawConfetti(t);
+  drawLeaves(t, true);
+
+  // ── Basuhan cahaya keluar (25–29.5 s) → kembali ke keadaan awal ──
+  const wash = es(seg(t, 26.0, 27.8)) * (1 - es(seg(t, 27.8, 29.6))) * .6;
+  if (wash > 0) { leaks(t, wash); x.fillStyle = `rgba(255,252,236,${wash * .5})`; x.fillRect(0, 0, W, H); }
+
+  // vignette hangat + butiran
+  const vg = x.createRadialGradient(W / 2, H * .48, H * .3, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(120,70,30,0)'); vg.addColorStop(1, 'rgba(120,90,40,.06)');
+  x.fillStyle = vg; x.fillRect(0, 0, W, H);
+  filmPass(t);
+};
+
+window.READY = (async () => {
+  await document.fonts.load('500 44px Serif'); await document.fonts.load('700 104px Serif'); await document.fonts.load('400 112px Script');
+  const a = await loadImg('assets/foto1.jpg'); buildLeaves(); initGL();
+  buildBG(); buildArch(); buildClouds(); buildRoses();
+  PHOTOS = [buildPhoto(a, 110, 400, 900)];
+  if (!/render/.test(location.search)) { const t0 = performance.now(); const loop = () => { window.render((performance.now() - t0) / 1000); requestAnimationFrame(loop); }; loop(); }
+  return true;
+})();
+</script></body></html>

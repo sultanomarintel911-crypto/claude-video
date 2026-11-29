@@ -38,9 +38,9 @@ tt = np.arange(N) / SR
 proj = proj * .5 + (np.sin(2 * np.pi * 60 * tt) * .5 + np.sin(2 * np.pi * 120 * tt) * .3 + np.sin(2 * np.pi * 180 * tt) * .12) * .05 \
        + bp(rng.standard_normal(N), 300, 1800) * .25 * .35
 lev = np.interp(tt, [0, 6.5, 8.0, 26.0, 27.5, 29.4, 30], [1.0, 1.0, .35, .35, 1.0, 1.0, 1.0])
-y += np.stack([proj * .9, proj], 1)[:, :] * (lev * .045)[:, None]
+if os.environ.get('PROJEKTOR', '1') != '0': y += np.stack([proj * .9, proj], 1) * (lev * .045)[:, None]   # PROJEKTOR=0 untuk versi ceria
 y *= .95 / np.max(np.abs(y))
 os.makedirs(os.path.join(D, 'out'), exist_ok=True)
-with wave.open(os.path.join(D, 'out/mix.wav'), 'wb') as w:
+with wave.open(os.path.join(D, os.environ.get('OUT', 'out/mix.wav')), 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype('<i2').tobytes())
-print('out/mix.wav 30 s: intro %.2f–%.2f + korus %.2f–%.2f' % (*INTRO, *KORUS))
+print(os.environ.get('OUT', 'out/mix.wav'), '30 s: intro %.2f–%.2f + korus %.2f–%.2f' % (*INTRO, *KORUS))

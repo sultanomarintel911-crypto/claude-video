@@ -4,7 +4,7 @@ import re, sys, urllib.parse, urllib.request, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
 JOBS = [('serif500', 'Cormorant Garamond:wght@500'), ('serif700', 'Cormorant Garamond:wght@700'), ('script', 'Great Vibes')]
-chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789,.·&-—\' '
+chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789,.·&-—!\' '
 os.makedirs(os.path.join(D, 'fonts'), exist_ok=True)
 for name, fam in JOBS:
     url = 'https://fonts.googleapis.com/css2?' + urllib.parse.urlencode({'family': fam, 'text': chars, 'display': 'block'})
