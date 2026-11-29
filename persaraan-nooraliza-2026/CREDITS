@@ -1,0 +1,8 @@
+Majlis Persaraan Cg Nooraliza binti Ali — "Lambaian Kasih, Titipan Budi" (gelung 30 s, 1080×1920)
+
+Kesan filem: engine/film.js (FilmPost + damage) dan bunyi projektor daripada pustaka Lemo-Opuscar
+  (github.com/lemomo-ai/lemo-opuscar), gaya 1920s Silent Film — kod MIT. Diubah suai: mod warna, IIFE.
+Fon (SIL Open Font License 1.1): Cormorant Garamond, Great Vibes — Google Fonts.
+Lagu: dibekalkan pengguna (audio/src/lagu.mp3).
+Foto: dibekalkan pengguna (assets/).
+Grafik lain (latar, daun, polaroid, tipografi, film burn): dilukis dalam kod.

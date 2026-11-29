@@ -6,13 +6,14 @@
 @font-face{font-family:Script;src:url(fonts/script.woff2) format('woff2');font-weight:400}
 html,body{margin:0;background:#FFF6EC;overflow:hidden}canvas{display:block;max-height:100vh;margin:0 auto}
 </style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="engine/film.js"></script>
 <script>
 // ───────── Majlis Persaraan Cg Nooraliza binti Ali · "Lambaian Kasih, Titipan Budi" · gelung 30 s, 1080×1920 ─────────
 // Konsep: Album Kenangan + Senja di Sekolah. Tema putih/krim, aksen peach & emas.
 // Kanvas 2D deterministik: window.render(t), t ∈ [0, 30). Keadaan pada t=0 sama dengan t=30 (gelung lancar):
 // latar senja + debu cahaya + kelopak + gerbang sahaja. Kandungan muncul 2.5–26 s, kemudian dibasuh cahaya hangat.
-// v3: satu foto (baju pink), daun hijau di bucu, pas filem WebGL (dari pencapaian-2026/film.js): halation, gred, grain, habuk, calar,
-//     kelipan, gate weave, film burn pada sambungan gelung.
+// v4: pas filem Lemo-Opuscar (FilmPost + damage dari gaya Silent Film) dalam mod warna, + film burn pada sambungan gelung.
+// v3: satu foto (baju pink), daun hijau di bucu.
 // v2: lagu pengguna (intro 0–7.5 s, korus masuk 7.5 s tepat ketika nama muncul); teks lebih besar, tebal dan kontras untuk dilihat dari jauh.
 const W = 1080, H = 1920, DUR = 30, TAU = Math.PI * 2;
 const GLC = document.getElementById('c'), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
@@ -268,43 +269,29 @@ function drawLeaves(t, front) {
     x.restore(); }
 }
 
-// ── Pas filem (WebGL2), diadaptasi dari pencapaian-2026/film.js untuk tema cerah ──
-let gl, prog, tex, U = {};
+// ── Pas filem ──
+// 1) FilmPost dari Lemo-Opuscar (gaya Silent Film, engine/film.js) dalam mod warna: density tidak sekata, flicker, S-curve,
+//    hujung print, halation, calar menegak putus-putus (putih/gelap), kabus terbakar coklat di tepi, vinyet, grain perak 2 oktaf,
+//    gate weave + lompatan perforasi. 2) damage(): habuk, rambut tersangkut di gate, tompok. 3) Pas akhir (WebGL2): halation
+//    oren hangat, split-tone lembut, dan film burn pada sambungan gelung.
+const FILM = { strength: .42, sepia: .16, color: 1, grain: .75, scratches: .9, burn: .7, vignette: .55, halation: .4, black: .04, white: .97, contrast: 1.05 };
+let FP, PC, pg, gl, prog, tex, U = {};
 const FS = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D src; uniform float frame, expo, burn, time, aspect; uniform vec2 weave;
-float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+uniform sampler2D src; uniform float burn, time, aspect;
 void main(){
-  vec2 uv=clamp(v+weave,0.,1.);
-  vec3 c=texture(src,uv).rgb, b=texture(src,uv,5.).rgb;
-  // halation: sorotan terang memancar oren-merah lembut
-  vec3 hb=max(b-.86,0.); c+=vec3(1.,.38,.16)*dot(hb,vec3(.5,.35,.15))*1.6 + b*.04;
+  vec3 c=texture(src,v).rgb, b=texture(src,v,5.).rgb;
+  vec3 hb=max(b-.86,0.); c+=vec3(1.,.38,.16)*dot(hb,vec3(.5,.35,.15))*.9 + b*.015;   // halation hangat
   float l=dot(c,vec3(.299,.587,.114));
-  c=mix(vec3(l),c,.9);                                       // desaturasi ringan
-  c+=vec3(-.02,.012,.025)*(1.-l)+vec3(.03,.012,-.03)*l;      // bayang sejuk, sorotan hangat (split-tone)
-  c=mix(c,c*c*(3.-2.*c),.28);                                // lengkung S lembut
-  c=c*.95+.03;                                               // hitam 'lifted', putih tidak terbakar
-  c*=expo;
-  // film burn (sambungan gelung): cahaya oren dari tepi kanan atas
-  if(burn>0.){ float d=length((v-vec2(1.05,.72))*vec2(aspect,1.));
+  c+=vec3(-.015,.01,.02)*(1.-l)+vec3(.025,.01,-.025)*l;                               // split-tone lembut
+  if(burn>0.){ float d=length((v-vec2(1.05,.72))*vec2(aspect,1.));                     // film burn dari tepi kanan
     float bm=burn*1.45-d*1.5+.12*sin(v.y*8.+time*5.)+.08*sin(v.x*13.-time*3.);
     vec3 bc=mix(vec3(1.,.45,.16),vec3(1.,.95,.82),clamp(bm-.35,0.,1.));
     c=mix(c,bc,clamp(bm,0.,1.)); c+=vec3(1.,.62,.32)*burn*.25; }
-  // grain berubah setiap bingkai (24 fps), lebih kuat pada tona tengah
-  float g=h21(v*vec2(1080.,1920.)+frame*17.13)-.5, g2=h21(v*vec2(540.,960.)+frame*3.7)-.5;
-  float lum=dot(c,vec3(.333)); c+=(g*.06+g2*.035)*(1.-abs(lum-.5)*1.1);
-  // habuk: titik gelap & cerah jarang
-  vec2 cl=floor(v*vec2(18.,32.)); float hs=h21(cl+frame*.913);
-  if(hs>.9965){ vec2 c0=(cl+vec2(h21(cl+1.3+frame),h21(cl+7.1+frame)))/vec2(18.,32.); float dd=length((v-c0)*vec2(aspect,1.));
-    c=mix(c, hs>.9985?vec3(1.,.98,.94):vec3(.25,.18,.12), smoothstep(.0045,.0018,dd)*.55); }
-  // calar menegak nipis (sekali-sekala)
-  float sc=h21(vec2(floor(frame/3.),7.)); if(sc>.72){ float sx=h21(vec2(floor(frame/3.),3.)); float w=abs(v.x-sx)*1080.;
-    c=mix(c,vec3(1.,.97,.9),smoothstep(1.2,.2,w)*.35*smoothstep(.0,.3,sin(v.y*3.+sx*20.)+.6)); }
-  // vinyet
-  vec2 q=v-.5; c*=1.-.32*dot(q*vec2(aspect*1.2,1.),q*vec2(aspect*1.2,1.));
   o=vec4(clamp(c,0.,1.),1.);
 }`;
 function initGL() {
+  FP = new FilmPost(W, H); PC = mk(W, H); pg = PC.getContext('2d');
   gl = GLC.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; };
   prog = gl.createProgram();
@@ -316,20 +303,18 @@ in vec2 p; out vec2 v; void main(){ v=p*.5+.5; gl_Position=vec4(p,0.,1.); }`));
   tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  for (const n of ['src', 'frame', 'expo', 'burn', 'time', 'aspect', 'weave']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['src', 'burn', 'time', 'aspect']) U[n] = gl.getUniformLocation(prog, n);
   gl.uniform1i(U.src, 0); gl.uniform1f(U.aspect, W / H); gl.viewport(0, 0, W, H);
 }
-const noise1 = v => { const i = Math.floor(v), f = v - i, a = hash(i), b = hash(i + 1); return (lerp(a, b, f * f * (3 - 2 * f)) - .5) * 2; };
 function filmPass(t) {
-  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
-  const f = Math.floor(t * 24);
-  gl.uniform1f(U.frame, f % 720); gl.uniform1f(U.time, t);
-  gl.uniform1f(U.expo, 1 + noise1(t * 24 * .37) * .028);
-  // gate weave: berkala ikut gelung supaya t=0 dan t=30 sepadan
-  gl.uniform2f(U.weave, (Math.sin(P(t) * 37) * .6 + Math.sin(P(t) * 61) * .4) * .0011, (Math.sin(P(t) * 43 + 1) * .6 + Math.sin(P(t) * 71) * .4) * .0009);
-  // film burn: naik 26.3–27.6 s, puncak, surut 27.6–29.4 s → kembali ke keadaan awal
-  gl.uniform1f(U.burn, es(seg(t, 26.3, 27.6)) * (1 - es(seg(t, 27.6, 29.4))));
+  const frame = Math.floor(t * 24 + 1e-6);                  // kerosakan filem berubah pada 24 fps
+  const out = FP.render(cv, { ...FILM, frame });
+  pg.setTransform(1, 0, 0, 1, 0, 0); pg.drawImage(out, 0, 0); damage(pg, 0, 0, W, H, frame, FILM.strength);
+  gl.useProgram(prog); gl.viewport(0, 0, W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, PC); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1f(U.time, t);
+  gl.uniform1f(U.burn, es(seg(t, 26.3, 27.6)) * (1 - es(seg(t, 27.6, 29.4))));   // naik 26.3–27.6 s, surut ke 29.4 s
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
