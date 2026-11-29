@@ -10,6 +10,7 @@ html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-h
 // ───────── Majlis Persaraan Cg Nooraliza binti Ali · VERSI MODEN · gelung 30 s, 1080×1920 ─────────
 // Gaya moden: gradient mesh pink/peach/lavender bergerak, bentuk geometri, tipografi kinetik (sans tebal + serif italik editorial),
 // foto dalam bingkai gerbang (arch), lencana bulat berputar, riak ikut rentak (64 BPM, bar = 3.75 s). Tiada grain / kesan filem.
+// v6: latar video lampu hati tergantung (BGVID=1 semasa render): video → selaput pink 62% → gumpalan 55% → video 'screen' 40%.
 // v5: hati kaca separa lutsinar dengan mentol Edison di dalam (soket emas, filamen menyala).
 // v4: semua bola → lampu hati 3D (kaca berketebalan, teras bercahaya, pantulan, bayang, bloom berdenyut, berpusing perlahan).
 // v3: bola melantun diganti taman bunga mekar (rumput 2 lapis, tulip/daisy/kosmos tumbuh & mekar, kuncup semula di hujung gelung) + rama-rama.
@@ -35,13 +36,27 @@ let IMG;
 
 // ── Latar: gradient mesh (gumpalan kabur bergerak berkala) ──
 const BLOBS = [[.2, .15, 700, '248,187,208', .85, 1, 0], [.85, .3, 650, '255,214,196', .8, 1, 1.4], [.15, .72, 720, '233,221,247', .8, 1, 2.6], [.85, .88, 680, '252,205,222', .85, 1, 3.7], [.5, .5, 560, '255,236,242', .7, 2, 5.1]];
+// ── Latar video (lampu hati tergantung): 8 s → kitaran 7.5 s × 4 = 30 s, lebur silang 0.5 s pada setiap sambungan ──
+const BGV = { on: false, A: null, B: null, w: 0, veil: .62, scr: .4 };
+function bgFrames(t) { const u = t % 7.5, f = i => `out/bgframes/f_${String(Math.min(241, i + 1)).padStart(4, '0')}.jpg`;
+  return u < .5 ? [f(Math.round(u * 30)), f(Math.round((u + 7.5) * 30)), 1 - es(u / .5)] : [f(Math.round(u * 30)), null, 0]; }
+window.BG_FRAMES = bgFrames;
+window.setBG = (a, b, w) => Promise.all([a, b].map(src => src ? new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }) : null))
+  .then(([A, B]) => { BGV.on = true; BGV.A = A; BGV.B = B; BGV.w = w; });
+function bgVideo(mode) {
+  const s = 1.04, w = W * s, h = H * s, ox = (W - w) / 2, oy = (H - h) / 2;
+  x.drawImage(BGV.A, ox, oy, w, h); if (BGV.B && BGV.w > .01) { x.save(); x.globalAlpha = BGV.w; x.drawImage(BGV.B, ox, oy, w, h); x.restore(); }
+}
 function background(t) {
-  x.fillStyle = '#FFF4F7'; x.fillRect(0, 0, W, H);
+  if (BGV.on) { bgVideo(); x.save(); x.globalAlpha = BGV.veil; }
+  x.fillStyle = BGV.on ? '#FFE3EE' : '#FFF4F7'; x.fillRect(0, 0, W, H);
+  if (BGV.on) x.restore();
   for (const [ux, uy, r, c, a, n, ph] of BLOBS) {
     const px = ux * W + Math.sin(P(t) * n + ph) * 140, py = uy * H + Math.cos(P(t) * n + ph * 1.3) * 160;
     const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`);
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.save(); if (BGV.on) x.globalAlpha = .55; x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore();
   }
+  if (BGV.on) { x.save(); x.globalCompositeOperation = 'screen'; x.globalAlpha = BGV.scr; bgVideo(); x.restore(); }   // cahaya mentol menembusi
 }
 
 // ── Bola 3D: kabur dinamik ikut jarak dari satah fokus ──
