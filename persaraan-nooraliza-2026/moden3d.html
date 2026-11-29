@@ -6,10 +6,12 @@
 @font-face{font-family:SerifIt;src:url(fonts/serifit.woff2) format('woff2');font-style:italic}
 html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-height:100vh;margin:0 auto}
 </style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="engine/film.js"></script>
 <script>
 // ───────── Majlis Persaraan Cg Nooraliza binti Ali · VERSI MODEN · gelung 30 s, 1080×1920 ─────────
 // Gaya moden: gradient mesh pink/peach/lavender bergerak, bentuk geometri, tipografi kinetik (sans tebal + serif italik editorial),
 // foto dalam bingkai gerbang (arch), lencana bulat berputar, riak ikut rentak (64 BPM, bar = 3.75 s). Tiada grain / kesan filem.
+// v7: hati CG (depan & kedalaman) dibuang — lampu hanya dari video; kesan filem Opuscar FilmPost (mod warna) + damage.
 // v6: latar video lampu hati tergantung (BGVID=1 semasa render): video → selaput pink 62% → gumpalan 55% → video 'screen' 40%.
 // v5: hati kaca separa lutsinar dengan mentol Edison di dalam (soket emas, filamen menyala).
 // v4: semua bola → lampu hati 3D (kaca berketebalan, teras bercahaya, pantulan, bayang, bloom berdenyut, berpusing perlahan).
@@ -20,7 +22,7 @@ html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-h
 //   rack focus ketika korus/nama masuk, lampu sorot di belakang teks.
 // Lagu sama (intro 0–7.5 s, korus masuk 7.35 s → nama). Keadaan t=0 = t=30: latar + bentuk sahaja.
 const W = 1080, H = 1920, DUR = 30, TAU = Math.PI * 2, BAR = 3.75;
-const cv = document.getElementById('c'), x = cv.getContext('2d');
+const OUTC = document.getElementById('c'), OX = OUTC.getContext('2d'), cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const x = cv.getContext('2d');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const eo = k => 1 - Math.pow(1 - k, 3), eo5 = k => 1 - Math.pow(1 - k, 5), ei = k => k * k * k;
@@ -327,6 +329,7 @@ function kinetic(str, font, size, spacing, cx, base, tIn, stag, tOut, fill, maxW
   x.restore();
 }
 let t_ = 0;
+let FP; const FILM = { strength: .38, sepia: .1, color: 1, grain: .8, scratches: .9, burn: .6, vignette: .5, halation: .5, black: .04, white: .975, contrast: 1.05 };
 
 // ── Foto dalam gerbang ──
 const AX = 540, AW = 560, ATOP = 650, AH = 760;
@@ -461,9 +464,7 @@ window.render = function (t) {
   const focus = Math.sin(Math.PI * seg(t, 6.8, 10.5));
   layer(t, .12, () => background(t));
   layer(t, .35, () => { x.globalAlpha = .85; shapes(t); x.globalAlpha = 1; });
-  depthBalls(t, false);
   layer(t, .8, () => { photo(t); badge(t); });
-  depthBalls(t, true);
   layer(t, 1, () => { spotlight(t); pill(t);
   name3D(t);
   kinetic('BINTI ALI', '300 64px Sans', 64, 20, 540, 556, 8.25, .05, 26.15, MAG, 900, 3, ['#F3A6C3', '#F8C3D7']);
@@ -474,13 +475,15 @@ window.render = function (t) {
   underline(t); });
   layer(t, 1.12, () => garden(t));
   layer(t, 1.2, () => butterflies(t));
-  for (const o of NEAR) orb(t, o, focus);
   vignette();
+  // kesan filem: Opuscar FilmPost (mod warna) + habuk/rambut
+  const frame = Math.floor(t * 24 + 1e-6);
+  OX.drawImage(FP.render(cv, { ...FILM, frame }), 0, 0); damage(OX, 0, 0, W, H, frame, FILM.strength, { blotch: .5 });
 };
 
 window.READY = (async () => {
   await document.fonts.load('800 124px Sans'); await document.fonts.load('300 64px Sans'); await document.fonts.load('italic 400 104px SerifIt');
-  IMG = await loadImg('assets/foto1.jpg'); buildSprites();
+  IMG = await loadImg('assets/foto1.jpg'); buildSprites(); FP = new FilmPost(W, H);
   if (!/render/.test(location.search)) { const t0 = performance.now(); const loop = () => { window.render((performance.now() - t0) / 1000); requestAnimationFrame(loop); }; loop(); }
   return true;
 })();
