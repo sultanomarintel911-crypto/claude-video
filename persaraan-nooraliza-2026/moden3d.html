@@ -10,6 +10,7 @@ html,body{margin:0;background:#FFF5F8;overflow:hidden}canvas{display:block;max-h
 // ───────── Majlis Persaraan Cg Nooraliza binti Ali · VERSI MODEN · gelung 30 s, 1080×1920 ─────────
 // Gaya moden: gradient mesh pink/peach/lavender bergerak, bentuk geometri, tipografi kinetik (sans tebal + serif italik editorial),
 // foto dalam bingkai gerbang (arch), lencana bulat berputar, riak ikut rentak (64 BPM, bar = 3.75 s). Tiada grain / kesan filem.
+// v5: hati kaca separa lutsinar dengan mentol Edison di dalam (soket emas, filamen menyala).
 // v4: semua bola → lampu hati 3D (kaca berketebalan, teras bercahaya, pantulan, bayang, bloom berdenyut, berpusing perlahan).
 // v3: bola melantun diganti taman bunga mekar (rumput 2 lapis, tulip/daisy/kosmos tumbuh & mekar, kuncup semula di hujung gelung) + rama-rama.
 // v2: gelong dibuang; bola melantun ikut rentak + bola keluar-masuk kedalaman; nama 3D terbang & bergoyang, muka pink berkilat.
@@ -63,28 +64,55 @@ function heartPath(g, R) { g.beginPath(); g.moveTo(0, R * .78); g.bezierCurveTo(
   g.bezierCurveTo(R * .72, -R * 1.12, R * 1.25, -R * .02, 0, R * .78); g.closePath(); }
 function lampBase(spin) {
   const R = LR, S = Math.ceil(R * 3.4), c = mk(S, S), g = c.getContext('2d'), o = S / 2;
-  const fx = Math.max(.18, Math.abs(Math.cos(spin))), sn = Math.sin(spin), D = Math.round(R * .38);
+  const fx = Math.max(.2, Math.abs(Math.cos(spin))), sn = Math.sin(spin), D = R * .42, bx = D * (-sn * .95 + .15), by = D * .3;
   g.translate(o, o + R * .05);
-  g.save(); g.shadowColor = 'rgba(110,10,50,.45)'; g.shadowBlur = R * .45; g.shadowOffsetX = R * .18; g.shadowOffsetY = R * .38;
-  g.translate(D * (-sn * .95 + .18), D * .32); g.scale(fx, 1); heartPath(g, R); g.fillStyle = '#7A0F3C'; g.fill(); g.restore();
-  for (let k = D; k >= 1; k--) { const l = k / D;
-    g.save(); g.translate(k * (-sn * .95 + .18), k * .32); g.scale(fx, 1); heartPath(g, R);
-    g.fillStyle = `rgb(${Math.round(lerp(236, 140, l))},${Math.round(lerp(64, 18, l))},${Math.round(lerp(128, 72, l))})`; g.fill(); g.restore(); }
-  g.save(); g.scale(fx, 1); heartPath(g, R);
-  let gr = g.createRadialGradient(-R * .08, -R * .12, 0, 0, 0, R * 1.15);
-  gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.18, '#FFF1E8'); gr.addColorStop(.42, '#FFA8C8'); gr.addColorStop(.75, '#F0478A'); gr.addColorStop(1, '#B3125A');
-  g.fillStyle = gr; g.fill();
-  gr = g.createRadialGradient(0, -R * .1, 0, 0, -R * .1, R * .42); gr.addColorStop(0, 'rgba(255,250,235,1)'); gr.addColorStop(1, 'rgba(255,230,220,0)'); g.fillStyle = gr; g.fill();
-  // filamen mentol: wayar sokongan + gegelung bercahaya
-  g.save(); g.strokeStyle = 'rgba(150,90,80,.55)'; g.lineWidth = R * .025;
-  g.beginPath(); g.moveTo(-R * .2, -R * .12); g.lineTo(-R * .07, R * .62); g.moveTo(R * .2, -R * .12); g.lineTo(R * .07, R * .62); g.stroke();
-  g.shadowColor = 'rgba(255,200,120,1)'; g.shadowBlur = R * .25; g.strokeStyle = '#FFF4C8'; g.lineWidth = R * .045; g.lineCap = 'round';
-  g.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 24, xx = lerp(-R * .2, R * .2, u), yy = -R * .12 + Math.sin(u * Math.PI * 5) * R * .06; i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke();
+  const face = (dx, dy) => { g.save(); g.translate(dx, dy); g.scale(fx, 1); heartPath(g, R); g.restore(); };
+  // bayang lembut (hati terapung)
+  g.save(); g.shadowColor = 'rgba(150,20,70,.28)'; g.shadowBlur = R * .5; g.shadowOffsetX = R * .2; g.shadowOffsetY = R * .45;
+  face(bx, by); g.fillStyle = 'rgba(240,120,170,.12)'; g.fill(); g.restore();
+  // muka belakang kaca (nampak tembus)
+  face(bx, by); g.fillStyle = 'rgba(236,80,140,.16)'; g.fill(); g.lineWidth = R * .03; g.strokeStyle = 'rgba(200,40,110,.4)'; g.stroke();
+  // sisi kaca: jalur tepi menghubungkan depan & belakang (pada titik-titik kontur)
+  g.save(); g.strokeStyle = 'rgba(210,60,120,.22)'; g.lineWidth = R * .02;
+  for (const [px, py] of [[0, .78], [-1.02, -.05], [1.02, -.05], [-.55, -.83], [.55, -.83], [0, -.5]]) { g.beginPath(); g.moveTo(px * R * fx, py * R); g.lineTo(px * R * fx + bx, py * R + by); g.stroke(); }
   g.restore();
-  g.lineWidth = R * .045; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
-  g.clip(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-R * .45, -R * .52, R * .2, R * .1, -.6, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(-R * .58, -R * .4, R * .055, 0, TAU); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = R * .05; g.beginPath(); g.arc(0, R * .05, R * .82, .35, 1.25); g.stroke();
+  // ── mentol Edison di dalam ──
+  g.save(); g.scale(Math.max(.75, fx), 1);
+  const bcx = 0, bcy = R * .12, br = R * .3;
+  // cahaya dalaman menerangi kaca hati
+  let gr = g.createRadialGradient(bcx, bcy, 0, bcx, bcy, R * 1.1); gr.addColorStop(0, 'rgba(255,214,150,.55)'); gr.addColorStop(.45, 'rgba(255,170,170,.22)'); gr.addColorStop(1, 'rgba(255,150,190,0)');
+  g.save(); g.scale(1 / Math.max(.75, fx), 1); g.scale(fx, 1); heartPath(g, R); g.restore(); g.save(); g.clip(); g.fillStyle = gr; g.fillRect(-R * 2, -R * 2, R * 4, R * 4); g.restore();
+  // wayar dari atas
+  g.strokeStyle = 'rgba(90,60,50,.75)'; g.lineWidth = R * .028; g.beginPath(); g.moveTo(0, -R * .5); g.lineTo(0, bcy - br * 1.45); g.stroke();
+  // soket emas berulir
+  const sw = br * .62, sy0 = bcy - br * 1.45, sh = br * .55;
+  gr = g.createLinearGradient(-sw, 0, sw, 0); gr.addColorStop(0, '#8A6420'); gr.addColorStop(.35, '#F3D58A'); gr.addColorStop(.6, '#C9973A'); gr.addColorStop(1, '#6E4E18');
+  g.fillStyle = gr; g.beginPath(); g.roundRect(-sw, sy0, sw * 2, sh, sw * .25); g.fill();
+  g.strokeStyle = 'rgba(90,60,20,.6)'; g.lineWidth = R * .015; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(-sw, sy0 + sh * i / 4); g.lineTo(sw, sy0 + sh * i / 4 - sh * .08); g.stroke(); }
+  // kaca mentol (pear) — jernih
+  const bulb = () => { g.beginPath(); g.moveTo(-sw * .85, sy0 + sh); g.bezierCurveTo(-sw * .9, bcy - br * .5, -br * 1.05, bcy - br * .35, -br, bcy + br * .1);
+    g.arc(bcx, bcy + br * .1, br, Math.PI, 0, true); g.bezierCurveTo(br * 1.05, bcy - br * .35, sw * .9, bcy - br * .5, sw * .85, sy0 + sh); g.closePath(); };
+  bulb(); gr = g.createRadialGradient(bcx, bcy, br * .1, bcx, bcy, br * 1.2); gr.addColorStop(0, 'rgba(255,236,190,.55)'); gr.addColorStop(1, 'rgba(255,246,230,.18)'); g.fillStyle = gr; g.fill();
+  g.lineWidth = R * .022; g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
+  // filamen: tiang + gegelung menyala
+  g.strokeStyle = 'rgba(120,90,70,.7)'; g.lineWidth = R * .012; g.beginPath(); g.moveTo(-br * .18, sy0 + sh); g.lineTo(-br * .42, bcy + br * .05); g.moveTo(br * .18, sy0 + sh); g.lineTo(br * .42, bcy + br * .05); g.stroke();
+  g.save(); g.shadowColor = 'rgba(255,190,90,1)'; g.shadowBlur = R * .22; g.strokeStyle = '#FFF2B8'; g.lineWidth = R * .03; g.lineCap = 'round';
+  g.beginPath(); for (let i = 0; i <= 30; i++) { const u = i / 30, xx = lerp(-br * .42, br * .42, u), yy = bcy + br * .05 - Math.sin(u * Math.PI) * br * .25 + Math.sin(u * Math.PI * 8) * br * .05; i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke();
+  g.restore();
+  gr = g.createRadialGradient(bcx, bcy, 0, bcx, bcy, br * .9); gr.addColorStop(0, 'rgba(255,248,220,.85)'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.beginPath(); g.arc(bcx, bcy, br * .9, 0, TAU); g.fill();
+  // pantulan pada mentol
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(-br * .55, bcy - br * .1, br * .1, br * .3, .25, 0, TAU); g.fill();
+  g.restore();
+  // ── muka depan kaca hati: lutsinar, tepi lebih pekat (fresnel) ──
+  g.save(); g.scale(fx, 1); heartPath(g, R);
+  gr = g.createRadialGradient(0, 0, R * .25, 0, 0, R * 1.1); gr.addColorStop(0, 'rgba(255,190,215,.10)'); gr.addColorStop(.65, 'rgba(244,110,160,.22)'); gr.addColorStop(1, 'rgba(214,40,110,.55)');
+  g.fillStyle = gr; g.fill();
+  g.lineWidth = R * .05; g.strokeStyle = 'rgba(226,57,122,.75)'; g.stroke();
+  g.lineWidth = R * .02; g.strokeStyle = 'rgba(255,255,255,.8)'; g.stroke();
+  g.clip();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-R * .48, -R * .5, R * .22, R * .09, -.6, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(-R * .62, -R * .36, R * .05, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = R * .05; g.beginPath(); g.arc(0, R * .05, R * .85, .35, 1.2); g.stroke();
   g.restore();
   return c;
 }
@@ -92,20 +120,20 @@ function lampSprite(ai, lv) { const key = ai + '|' + lv; if (LAMP.has(key)) retu
   let c = LAMP.get(ai + '|0'); if (!c) { c = lampBase(LA[ai]); LAMP.set(ai + '|0', c); if (lv === 0) return c; }
   const b = LBL[lv], pad = Math.ceil(b * 2.5), d = mk(c.width + pad * 2, c.height + pad * 2), g = d.getContext('2d'); g.filter = `blur(${b}px)`; g.drawImage(c, pad, pad); LAMP.set(key, d); return d; }
 function heartLamp(cx, cy, r, blur, spin, glow) {
-  { const h = x.createRadialGradient(cx, cy, r * .3, cx, cy, r * 2.6); h.addColorStop(0, `rgba(255,120,170,${.32 * glow})`); h.addColorStop(.5, `rgba(255,140,185,${.12 * glow})`); h.addColorStop(1, 'rgba(255,140,185,0)');
+  { const h = x.createRadialGradient(cx, cy, r * .3, cx, cy, r * 2.6); h.addColorStop(0, `rgba(255,170,150,${.34 * glow})`); h.addColorStop(.5, `rgba(255,160,180,${.12 * glow})`); h.addColorStop(1, 'rgba(255,140,185,0)');
     x.fillStyle = h; x.fillRect(cx - r * 2.6, cy - r * 2.6, r * 5.2, r * 5.2); }
   x.save(); x.globalCompositeOperation = 'lighter';
-  let g = x.createRadialGradient(cx, cy, 0, cx, cy, r * 3.2); g.addColorStop(0, `rgba(255,150,190,${.42 * glow})`); g.addColorStop(.35, `rgba(255,110,160,${.16 * glow})`); g.addColorStop(1, 'rgba(255,110,160,0)');
+  let g = x.createRadialGradient(cx, cy, 0, cx, cy, r * 3.2); g.addColorStop(0, `rgba(255,170,150,${.16 * glow})`); g.addColorStop(.35, `rgba(255,120,160,${.08 * glow})`); g.addColorStop(1, 'rgba(255,110,160,0)');
   x.fillStyle = g; x.fillRect(cx - r * 3.2, cy - r * 3.2, r * 6.4, r * 6.4); x.restore();
   const ai = Math.round(clamp((spin - LA[0]) / (LA[1] - LA[0]), 0, LA.length - 1));
   let f = 0; while (f < LBL.length - 2 && LBL[f + 1] < blur) f++; const m = clamp((blur - LBL[f]) / (LBL[f + 1] - LBL[f]));
   for (const [lv, al] of [[f, 1 - m], [f + 1, m]]) { if (al <= .01) continue; const c = lampSprite(ai, lv), s = r / LR;
     x.save(); x.globalAlpha = al; x.drawImage(c, cx - c.width * s / 2, cy - c.height * s / 2, c.width * s, c.height * s); x.restore(); }
   x.save(); x.globalCompositeOperation = 'lighter'; g = x.createRadialGradient(cx, cy - r * .1, 0, cx, cy - r * .1, r * .9);
-  g.addColorStop(0, `rgba(255,240,230,${.35 * glow})`); g.addColorStop(1, 'rgba(255,240,230,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
-  if (blur < 6) { const k = (1 - blur / 6) * (.55 + .45 * glow), sx = cx - r * .02, sy = cy - r * .14;   // bintang kilau di teras
-    x.save(); x.globalAlpha = k; x.strokeStyle = 'rgba(255,250,240,.9)'; x.lineCap = 'round';
-    for (const [a, L, w] of [[0, r * .9, 2.2], [Math.PI / 2, r * .7, 2.2], [Math.PI / 4, r * .35, 1.4], [-Math.PI / 4, r * .35, 1.4]]) {
+  g.addColorStop(0, `rgba(255,220,160,${.12 * glow})`); g.addColorStop(1, 'rgba(255,220,160,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
+  if (blur < 6) { const k = (1 - blur / 6) * (.55 + .45 * glow), sx = cx, sy = cy + r * .1;   // bintang kilau di teras
+    x.save(); x.globalAlpha = k * .45; x.strokeStyle = 'rgba(255,250,240,.9)'; x.lineCap = 'round';
+    for (const [a, L, w] of [[0, r * .38, 1.8], [Math.PI / 2, r * .3, 1.8], [Math.PI / 4, r * .16, 1.2], [-Math.PI / 4, r * .16, 1.2]]) {
       x.lineWidth = w; x.beginPath(); x.moveTo(sx - Math.cos(a) * L, sy - Math.sin(a) * L); x.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); x.stroke(); }
     x.restore(); }
 }
