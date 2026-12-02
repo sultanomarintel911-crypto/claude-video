@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ketibaan Istimewa: gabung dua klip (helikopter mendarat + tokoh keluar)
+"""Jemputan Ucapan Guru Besar, Majlis Akhir Tahun Pengawas 2026: gabung dua klip (helikopter mendarat + Guru Besar keluar)
 dengan pembukaan HUD sinematik, gred warna, lower third dan kad penutup.
 
 Guna:  python3 buat.py klip_helikopter.mp4 klip_tokoh.mp4 keluar.mp4
@@ -125,8 +125,8 @@ def typed(s, p): return s[: int(len(s) * clamp(p))]
 # ---------- babak 1: pembukaan HUD (0 – 4.2 s) ----------
 HUD_LINES = ["SK SULTAN OMAR · DUNGUN, TERENGGANU",
              "04°45'N  103°25'E",
-             "PAD PENDARATAN H · CUACA: BASAH · ANGIN 06 KT",
-             "STATUS: KETIBAAN DIJANGKA"]
+             "MAJLIS AKHIR TAHUN PENGAWAS 2026",
+             "ACARA SETERUSNYA: UCAPAN GURU BESAR"]
 
 def hud_intro(t):
     img = np.zeros((H, W, 3), np.float32)
@@ -203,10 +203,10 @@ def title_layer(t):
     L = text_layer(); d = ImageDraw.Draw(L)
     al = int(255 * ease_out(p_in * 1.6) * (1 - ease_io(p_out)))
     track = 90 * (1 - ease_out(p_in)) + 22
-    tw = draw_tracked(d, (W / 2, H / 2 - 30), "KETIBAAN", F_TITLE, WHITE + (al,), track)
+    tw = draw_tracked(d, (W / 2, H / 2 - 30), "PENGAWAS", F_TITLE, WHITE + (al,), track)
     line = tw / 2 * ease_out(seg(t, T_A + 0.4, T_A + 1.2))
     d.rectangle([W / 2 - line, H / 2 + 62, W / 2 + line, H / 2 + 64], fill=GOLD + (al,))
-    draw_tracked(d, (W / 2, H / 2 + 120), "ISTIMEWA", F_SUB, GOLD + (al,), 30 * (1 + (1 - ease_out(p_in))))
+    draw_tracked(d, (W / 2, H / 2 + 120), "MAJLIS AKHIR TAHUN 2026", F_SUB, GOLD + (al,), 18 * (1 + (1 - ease_out(p_in))))
     out = glow(L, 18)
     # kilauan cahaya melintasi tajuk
     sp = seg(t, T_A + 0.9, T_A + 1.7)
@@ -227,7 +227,7 @@ def lower_third(t, t0, t1, l1, l2, label):
     L = text_layer(); d = ImageDraw.Draw(L)
     al = int(255 * (1 - ease_io(p_out)))
     x0, y0 = 150, H - 300
-    bw = 640 * ease_out(p_in)
+    bw = 780 * ease_out(p_in)
     d.rectangle([x0, y0, x0 + 6, y0 + 120], fill=GOLD + (al,))
     d.rectangle([x0 + 6, y0, x0 + 6 + bw, y0 + 120], fill=(8, 12, 18, int(150 * al / 255)))
     d.text((x0 + 30, y0 - 14), label, font=F_MONO_S, fill=GOLD + (al,), anchor="ls")
@@ -270,11 +270,13 @@ def end_card(t):
     L = text_layer(); d = ImageDraw.Draw(L)
     pi = seg(t, T_END + 0.3, T_END + 1.4)
     al = int(255 * ease_out(pi))
-    draw_tracked(d, (W / 2, H / 2 - 30), "SELAMAT DATANG", font(FD + "InterDisplay-Black.otf", 120),
+    draw_tracked(d, (W / 2, H / 2 - 30), "DIPERSILAKAN", font(FD + "InterDisplay-Black.otf", 120),
                  WHITE + (al,), 40 * (1 - ease_out(pi)) + 10)
     ln = 380 * ease_out(seg(t, T_END + 0.8, T_END + 1.6))
     d.rectangle([W / 2 - ln, H / 2 + 50, W / 2 + ln, H / 2 + 52], fill=GOLD + (al,))
-    draw_tracked(d, (W / 2, H / 2 + 110), "SK SULTAN OMAR · DUNGUN", F_SUB, GOLD + (int(al * ease_out(seg(t, T_END + 1.0, T_END + 1.8))),), 14)
+    draw_tracked(d, (W / 2, H / 2 + 110), "GURU BESAR SK SULTAN OMAR", F_SUB, GOLD + (int(al * ease_out(seg(t, T_END + 1.0, T_END + 1.8))),), 14)
+    d.text((W / 2, H / 2 + 175), "untuk menyampaikan ucapan · Majlis Akhir Tahun Pengawas 2026", font=F_LT2,
+           fill=WHITE + (int(220 * ease_out(seg(t, T_END + 1.4, T_END + 2.2))),), anchor="mm")
     base = over(base, glow(L, 20))
     fo = seg(t, TOTAL - 1.0, TOTAL)
     return base * (1 - ease_io(fo))
@@ -316,7 +318,7 @@ def frame(i):
         if abs(t - (T_B + XF / 2)) < 0.25:
             img = chroma(np.clip(img, 0, 255), 12 * (1 - abs(t - (T_B + XF / 2)) / 0.25))
         for lay in (title_layer(t), hud_clip(t),
-                    lower_third(t, T_B + 2.0, T_B + 7.5, "TETAMU KEHORMAT", "Ketibaan istimewa di SK Sultan Omar", "// FASA 02 · KETIBAAN"),
+                    lower_third(t, T_B + 2.0, T_B + 7.5, "UCAPAN GURU BESAR", "SK Sultan Omar, Dungun", "// ACARA SETERUSNYA"),
                     ):
             if lay is not None: img = over(img, lay)
     else:
