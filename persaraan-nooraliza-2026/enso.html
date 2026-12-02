@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><title>Ensō Lambaian Kasih</title>
+<style>
+@font-face{font-family:Sans;src:url(fonts/sans300.woff2) format('woff2');font-weight:300}
+@font-face{font-family:Sans;src:url(fonts/sans800.woff2) format('woff2');font-weight:800}
+@font-face{font-family:SerifIt;src:url(fonts/serifit.woff2) format('woff2');font-style:italic}
+html,body{margin:0;background:#0E0B0D;overflow:hidden}canvas{display:block;max-height:100vh;margin:0 auto}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ───────── Majlis Persaraan Cg Nooraliza binti Ali · ENSŌ + LAMPU HATI · satu syot, gelung 30 s, 1080×1920 ─────────
+// Rasa ditiru daripada filem 'unbroken' (onetake): bulatan ensō dilukis berus dalam satu nafas, nafas tertahan,
+// kamera berundur sehingga bulatan menjadi huruf 'O' dalam nama, cop di penghujung. Isi & rupa kita sendiri:
+// latar video lampu hati kaca (pengguna), ensō krim-pink, foto cikgu di dalam bulatan, cop hati pink.
+//  t            babak                                   bergerak                                     dibawa ke babak seterusnya
+//  0.0–0.9      gelap, lampu malap & kabur              tiada                                         titik cahaya / berus
+//  0.9–6.9      satu sapuan, satu kerjaya               berus melukis ensō; kamera ikut hujung berus  bulatan
+//  6.9–7.35     nafas tertahan                          tiada                                         bulatan lengkap
+//  7.35         korus: ensō menyala                     foto terbuka dari cahaya; lampu menyala+fokus bulatan = bingkai
+//  8.6–12.0     slogan ditulis di bawah                 dakwat mengalir kiri→kanan                    —
+//  12–17.2      tenang                                  kamera terapung, lampu berayun                bulatan
+//  17.2–18.4    cahaya surut ke dalam cincin            foto pudar, slogan terangkat                  bulatan
+//  18.4–20.8    nama                                    tarik ke belakang 1 → 0.17; bulatan = O       perkataan
+//  20.8–23.2    BINTI ALI, slogan, cop hati             cop menghentak (gegar)                        —
+//  23.2–26.2    pegang                                  tiada                                         —
+//  26.2–30      dakwat surut, lampu malap → t=0         pudar                                         gelung
+const W = 1080, H = 1920, DUR = 30, TAU = Math.PI * 2;
+const OUT = document.getElementById('c'), O = OUT.getContext('2d');
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+const INK = document.createElement('canvas'); INK.width = W; INK.height = H; const ik = INK.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = k => 1 - Math.pow(1 - k, 3), ei = k => k * k * k, es = k => k * k * (3 - 2 * k);
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const expoIO = k => k <= 0 ? 0 : k >= 1 ? 1 : k < .5 ? Math.pow(2, 20 * k - 10) / 2 : (2 - Math.pow(2, -20 * k + 10)) / 2;
+const eob = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+const lerp = (a, b, k) => a + (b - a) * k, frac = v => v - Math.floor(v);
+const hash = i => frac(Math.sin(i * 127.1 + 311.7) * 43758.5453);
+const vn = (i, s) => { const a = Math.floor(s), f = s - a; return lerp(hash(i * 91 + a), hash(i * 91 + a + 1), f * f * (3 - 2 * f)); };
+const P = t => TAU * t / DUR;
+const INKC = [246, 234, 228], PINK = '#F06A9B', ROSE = '#E8467C';
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }); }
+let IMG;
+
+// ── Latar: video lampu hati kaca (8 s → 7.5 s × 4, lebur silang 0.5 s) ──
+const BGV = { on: false, A: null, B: null, w: 0 };
+window.BG_FRAMES = t => { const u = t % 7.5, f = i => `out/bgframes/f_${String(Math.min(241, i + 1)).padStart(4, '0')}.jpg`;
+  return u < .5 ? [f(Math.round(u * 30)), f(Math.round((u + 7.5) * 30)), 1 - es(u / .5)] : [f(Math.round(u * 30)), null, 0]; };
+window.setBG = (a, b, w) => Promise.all([a, b].map(src => src ? new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }) : null))
+  .then(([A, B]) => { BGV.on = true; BGV.A = A; BGV.B = B; BGV.w = w; });
+function lamps(t) {
+  x.fillStyle = '#0E0B0D'; x.fillRect(0, 0, W, H);
+  if (!BGV.on) return;
+  const on = es(seg(t, 7.25, 8.6)) * (1 - es(seg(t, 26.2, 29.4)));          // lampu 'menyala' ketika korus
+  const pre = .34 + .1 * es(seg(t, 0, 6.9)) * (1 - on);
+  const bright = lerp(pre, 1.02, on), blur = lerp(9, 0, on);
+  const sc = lerp(1.12, 1.03, es(seg(t, 0, 8))) + .03 * es(seg(t, 17.5, 21)) * (1 - es(seg(t, 26, 30))) * -1;
+  const w = W * sc, h = H * sc, ox = (W - w) / 2 + Math.sin(P(t)) * 6, oy = (H - h) / 2 + Math.cos(P(t)) * 5;
+  x.save(); x.filter = `blur(${blur.toFixed(1)}px) brightness(${bright.toFixed(3)}) saturate(${lerp(.7, 1.05, on).toFixed(3)})`;
+  x.drawImage(BGV.A, ox, oy, w, h); if (BGV.B && BGV.w > .01) { x.globalAlpha = BGV.w; x.drawImage(BGV.B, ox, oy, w, h); }
+  x.restore();
+  // tona pink lembut + vinyet supaya teks & ensō menonjol
+  x.save(); x.globalCompositeOperation = 'soft-light'; x.fillStyle = `rgba(240,106,155,${.35 * on})`; x.fillRect(0, 0, W, H); x.restore();
+  const g = x.createRadialGradient(540, 900, 300, 540, 960, 1150); g.addColorStop(0, 'rgba(14,11,13,.25)'); g.addColorStop(1, 'rgba(14,11,13,.85)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // skrim gelap di belakang teks
+  const mid = es(seg(t, 8.0, 9.5)) * (1 - es(seg(t, 17, 18.5))), lk = es(seg(t, 19.2, 20.8)) * (1 - es(seg(t, 26.2, 28)));
+  for (const [cy, ry, a] of [[1440, 240, .7 * mid], [1060, 330, .78 * lk]]) { if (a <= 0) continue;
+    x.save(); x.translate(540, cy); x.scale(1, ry / 620); const s2 = x.createRadialGradient(0, 0, 0, 0, 0, 620); s2.addColorStop(0, `rgba(14,9,12,${a})`); s2.addColorStop(.6, `rgba(14,9,12,${a * .7})`); s2.addColorStop(1, 'rgba(14,9,12,0)');
+    x.fillStyle = s2; x.fillRect(-620, -620, 1240, 1240); x.restore(); }
+}
+
+// ── Ensō: satu sapuan berus (bulu-bulu berus kering), f(t) ──
+const EC = { x: 540, y: 880 }, ER = 300, BW = 46, TH0 = 2.79, DTH = 5.67, NB = 26, NS = 520;
+const BR = Array.from({ length: NB }, (_, b) => ({ o: (b / (NB - 1)) * 2 - 1, a: .6 + hash(b + 7) * .4, dry: hash(b + 40), l: 150 + Math.round(hash(b + 70) ** .6 * 96) }));
+function pathAt(u) {   // titik pada ensō (koordinat dunia), u ∈ [0,1]
+  const th = TH0 + u * DTH, r = ER * (1 + .012 * Math.sin(u * 7.3) + .025 * u - .012);
+  return [EC.x + Math.cos(th) * r, EC.y + Math.sin(th) * r, th];
+}
+function widthAt(u) { return BW * clamp(u / .035) ** .6 * (1 - .55 * es(seg(u, .78, 1))) * (1 + .14 * Math.sin(u * 11) + .07 * Math.sin(u * 37)); }
+function dryAt(u) { return .06 + .5 * es(seg(u, .7, 1)) + .12 * Math.max(0, Math.sin(u * 23)) * seg(u, .4, 1); }
+const STROKE = (t) => eio(seg(t, .9, 6.9)) * .985 + .015 * seg(t, 6.6, 6.9);  // kemajuan sapuan
+function drawEnso(g, prog, tf, alpha, lit) {
+  // tf: fungsi dunia→skrin [x,y,s]
+  if (prog <= 0 || alpha <= .002) return;
+  const n = Math.max(2, Math.floor(NS * prog));
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const b of BR) {
+    g.strokeStyle = `rgba(${b.l + 6},${b.l},${b.l - 6},${(b.a * alpha).toFixed(3)})`;
+    let on = false; g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const u = i / NS * (i === n ? 1 : 1); const uu = Math.min(u, prog);
+      const [px, py, th] = pathAt(uu), w = widthAt(uu), nx = Math.cos(th), ny = Math.sin(th);
+      const edge = Math.max(0, Math.abs(b.o) - .55) * 1.4;
+      const vis = vn(b.o * 50 + 3, uu * 28) > dryAt(uu) * (.6 + b.dry * .8) + edge * (.3 + .5 * vn(b.o * 13 + 5, uu * 140)) || Math.abs(b.o) < .25 && uu < .9;
+      const off = b.o * w * .5 * (1 + .08 * Math.sin(uu * 40 + b.o * 9)) + (vn(b.o * 31 + 11, uu * 90) - .5) * w * .1;
+      const [sx, sy, ss] = tf(px + nx * off, py + ny * off);
+      if (vis) { if (!on) { g.moveTo(sx, sy); on = true; } else g.lineTo(sx, sy); g.lineWidth = Math.max(.6, w / NB * 2.3 * ss); }
+      else if (on) { g.stroke(); g.beginPath(); on = false; }
+    }
+    if (on) g.stroke();
+  }
+  g.restore();
+}
+
+// ── Kamera: ikut hujung berus semasa melukis, kemudian berundur ──
+const SC = { x: 540, y: 880 };     // titik layar tempat pusat ensō duduk selepas lukisan
+function camDraw(t) {
+  const prog = STROKE(Math.max(.9, t - .14)), [tx, ty] = pathAt(Math.max(.02, prog));
+  const k = es(seg(t, .9, 6.9)) ** 1.4, z = lerp(1.9, 1, k);
+  const cx = lerp(tx, EC.x, k), cy = lerp(ty, EC.y, k);
+  const hand = (1 - k) * 7;
+  return { cx: cx + Math.sin(t * 1.3) * hand, cy: cy + Math.cos(t * 1.1) * hand, z };
+}
+// hujung bertukar jadi O: ensō (pusat SC, jejari ER) → O dalam NOORALIZA
+let LOCK = null;
+function layoutLock() {
+  x.save(); x.font = '300 128px Sans';
+  const name = 'CG NOORALIZA', ws = [...name].map(c => x.measureText(c).width), sp = 6;
+  const tot = ws.reduce((a, b) => a + b, 0) + sp * (name.length - 1), sc = Math.min(1, 960 / tot), x0 = 540 - tot * sc / 2;
+  let px = x0; const L = [];
+  [...name].forEach((c, i) => { L.push({ c, x: px + ws[i] * sc / 2, w: ws[i] * sc }); px += (ws[i] + sp) * sc; });
+  const base = 1010, capH = 128 * sc * .72, o = L[4];
+  x.restore();
+  LOCK = { L, sc, base, ox: o.x, oy: base - capH / 2, or: o.w * .4, size: 128 * sc };
+}
+function pullK(t) { return expoIO(seg(t, 18.4, 20.8)); }
+function ensoTransform(t) {
+  // dunia → skrin
+  if (t < 18.4) {
+    const c = t < 6.9 ? camDraw(t) : { cx: EC.x, cy: EC.y, z: 1 };
+    const fl = es(seg(t, 7.35, 9)) * (1 - es(seg(t, 16.5, 17.5)));       // apungan tangan semasa tenang
+    const hx = Math.sin(t * .9) * 5 * fl + Math.sin(t * 2.3) * 2 * fl, hy = Math.cos(t * .7) * 6 * fl;
+    const z = c.z * (1 + .025 * es(seg(t, 7.35, 16)) * (1 - es(seg(t, 16, 18))));
+    return [(wx, wy) => [SC.x + (wx - c.cx) * z + hx, SC.y + (wy - c.cy) * z + hy, z], { x: SC.x + (EC.x - c.cx) * z + hx, y: SC.y + (EC.y - c.cy) * z + hy, r: ER * z }];
+  }
+  const k = pullK(t), s = lerp(1, LOCK.or / ER, k), cx = lerp(SC.x, LOCK.ox, k), cy = lerp(SC.y, LOCK.oy, k);
+  return [(wx, wy) => [cx + (wx - EC.x) * s, cy + (wy - EC.y) * s, s], { x: cx, y: cy, r: ER * s }];
+}
+
+// ── Foto di dalam bulatan, terbuka daripada cahaya ──
+function portrait(t, C) {
+  const open = eo(seg(t, 7.35, 8.5)), fade = es(seg(t, 17.2, 18.6));
+  const a = open * (1 - fade); if (a <= .002) return;
+  const r = C.r * .86;
+  x.save(); x.beginPath(); x.arc(C.x, C.y, r * lerp(.15, 1, open), 0, TAU); x.clip();
+  const sw = 900 / lerp(1.12, 1.0, eo(seg(t, 7.35, 12))), sh = sw, sx = 110 + (900 - sw) / 2, sy = 470 + (900 - sh) * .3;
+  x.globalAlpha = a; x.filter = `brightness(${lerp(1.6, 1.03, open).toFixed(3)}) saturate(1.05)`;
+  x.drawImage(IMG, sx, sy, sw, sh, C.x - r, C.y - r, r * 2, r * 2); x.filter = 'none';
+  const g = x.createRadialGradient(C.x, C.y, r * .55, C.x, C.y, r); g.addColorStop(0, 'rgba(14,11,13,0)'); g.addColorStop(1, 'rgba(14,11,13,.45)');
+  x.fillStyle = g; x.fillRect(C.x - r, C.y - r, r * 2, r * 2);
+  x.restore();
+  // kilat cahaya ketika menyala
+  const fl = Math.sin(Math.PI * seg(t, 7.3, 8.1));
+  if (fl > 0) { x.save(); x.globalCompositeOperation = 'lighter'; const gg = x.createRadialGradient(C.x, C.y, 0, C.x, C.y, C.r * 1.4);
+    gg.addColorStop(0, `rgba(255,236,214,${.85 * fl})`); gg.addColorStop(.6, `rgba(255,170,200,${.25 * fl})`); gg.addColorStop(1, 'rgba(255,170,200,0)');
+    x.fillStyle = gg; x.fillRect(C.x - C.r * 1.4, C.y - C.r * 1.4, C.r * 2.8, C.r * 2.8); x.restore(); }
+}
+
+// ── Teks ──
+function caps(str, size, y, a, sp = 10, col = 'rgba(246,234,228,') { if (a <= .002) return; x.save(); x.font = `800 ${size}px Sans`; x.letterSpacing = sp + 'px';
+  x.textAlign = 'center'; x.fillStyle = col + a + ')'; x.fillText(str, 540 + sp / 2, y); x.restore(); }
+function ink(str, font, cx, base, k, a, col) {   // tulisan diwahyukan kiri→kanan dengan tepi lembut (dakwat mengalir)
+  if (k <= 0 || a <= .002) return; x.save(); x.font = font; const w = x.measureText(str).width;
+  const c = document.createElement('canvas'); c.width = Math.ceil(w + 160); c.height = 220; const g = c.getContext('2d');
+  g.font = font; g.fillStyle = col; g.fillText(str, 80, 150);
+  g.globalCompositeOperation = 'destination-in'; const px = lerp(40, c.width + 120, k), m = g.createLinearGradient(px - 120, 0, px, 0);
+  m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, c.width, c.height);
+  x.globalAlpha = a; x.shadowColor = 'rgba(240,106,155,.35)'; x.shadowBlur = 18; x.drawImage(c, cx - c.width / 2, base - 150); x.restore();
+}
+function nameLock(t, C) {
+  const k = pullK(t); if (k <= 0) return;
+  const out = 1 - es(seg(t, 26.2, 27.6)), s = C.r / LOCK.or;               // skala kamera relatif kepada keadaan akhir
+  x.save(); x.font = `300 ${LOCK.size}px Sans`; x.textAlign = 'center';
+  LOCK.L.forEach((l, i) => { if (i === 4 || l.c === ' ') return;
+    const rise = eo(seg(t, 19.2 + Math.abs(i - 4) * .06, 20.6 + Math.abs(i - 4) * .06));
+    const px = C.x + (l.x - LOCK.ox) * s, py = C.y + (LOCK.base - LOCK.oy) * s + (1 - rise) * 60;
+    x.save(); x.translate(px, py); x.scale(s, s); x.globalAlpha = rise * out; x.fillStyle = '#F6EAE4'; x.fillText(l.c, 0, 0); x.restore(); });
+  x.restore();
+  const a2 = es(seg(t, 20.6, 21.5)) * out;
+  caps('BINTI ALI', 40, LOCK.base + 92, a2, 22);
+  ink('Lambaian Kasih, Titipan Budi.', 'italic 400 64px SerifIt', 540, LOCK.base + 205, eio(seg(t, 21.0, 22.6)), out, '#F48FB8');
+  caps('MAJLIS PERSARAAN', 26, LOCK.base - 190, es(seg(t, 20.2, 21.2)) * out, 12, 'rgba(246,234,228,');
+}
+function seal(t) {   // cop hati pink — menghentak
+  const k = seg(t, 22.6, 23.0); if (k <= 0) return; const out = 1 - es(seg(t, 26.2, 27.4));
+  const s = lerp(1.9, 1, eo(k)) * (1 + Math.exp(-(t - 23) * 9) * Math.sin((t - 23) * 40) * .04 * (t > 23));
+  const cx = 540, cy = LOCK.base + 330;
+  x.save(); x.translate(cx, cy); x.scale(s, s); x.rotate(-.06); x.globalAlpha = clamp(k * 3) * out;
+  x.fillStyle = '#D6336C'; x.beginPath(); x.roundRect(-34, -34, 68, 68, 8); x.fill();
+  x.fillStyle = '#FFF1F5'; x.beginPath(); const R = 22; x.moveTo(0, R * .62); x.bezierCurveTo(-R * 1.05, -R * .05, -R * .55, -R * .95, 0, -R * .42);
+  x.bezierCurveTo(R * .55, -R * .95, R * 1.05, -R * .05, 0, R * .62); x.fill();
+  // tekstur cop (bintik putih)
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { x.globalAlpha = .5 * out; x.beginPath(); x.arc((hash(i) - .5) * 64, (hash(i + 9) - .5) * 64, .8 + hash(i + 3) * 1.6, 0, TAU); x.fill(); }
+  x.restore();
+}
+const shakeAt = t => { const d = t - 23.0; return d > 0 && d < .4 ? Math.exp(-d * 12) * 7 : 0; };
+
+// ── Satu bingkai ──
+function frame(t) {
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over';
+  const sh = shakeAt(t); if (sh) x.setTransform(1, 0, 0, 1, Math.sin(t * 90) * sh, Math.cos(t * 77) * sh * .6);
+  lamps(t);
+  const [tf, C] = ensoTransform(t);
+  // kapsyen kecil ketika melukis
+  const capA = es(seg(t, 1.2, 2.2)) * (1 - es(seg(t, 6.6, 7.3)));
+  caps('SATU SAPUAN  ·  SATU KERJAYA', 22, 1620, .55 * capA, 8);
+  // foto di belakang cincin
+  portrait(t, C);
+  // dakwat ensō (kanvas berasingan untuk cahaya)
+  const prog = STROKE(t), drain = 1 - es(seg(t, 26.2, 28.6));
+  ik.setTransform(1, 0, 0, 1, 0, 0); ik.clearRect(0, 0, W, H);
+  drawEnso(ik, prog, tf, drain, 0);
+  const lit = es(seg(t, 7.35, 8.2)) * drain * (1 - .5 * pullK(t));
+  if (lit > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55 * lit; x.filter = `blur(${(14 * C.r / ER + 2).toFixed(1)}px)`; x.drawImage(INK, 0, 0);
+    x.filter = 'none'; x.restore(); }
+  x.drawImage(INK, 0, 0);
+  // hujung berus (titik cahaya) semasa melukis
+  if (t > .3 && t < 7.0) { const [px, py] = pathAt(Math.max(.001, prog)), [sx, sy] = tf(px, py), a = es(seg(t, .3, .9)) * (1 - es(seg(t, 6.7, 7.0)));
+    x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(sx, sy, 0, sx, sy, 60); g.addColorStop(0, `rgba(255,226,200,${.55 * a})`); g.addColorStop(1, 'rgba(255,226,200,0)');
+    x.fillStyle = g; x.fillRect(sx - 60, sy - 60, 120, 120); x.restore(); }
+  // tajuk kecil & slogan semasa foto
+  const midA = es(seg(t, 8.0, 9.2)) * (1 - es(seg(t, 17.0, 18.0)));
+  caps('MAJLIS PERSARAAN', 26, 470, .9 * midA, 12);
+  const lift = es(seg(t, 17.0, 18.2)) * 50;
+  ink('Lambaian Kasih,', 'italic 400 100px SerifIt', 540, 1340 - lift, eio(seg(t, 8.6, 10.4)), 1 - es(seg(t, 17.0, 18.0)), '#F6EAE4');
+  ink('Titipan Budi', 'italic 400 100px SerifIt', 540, 1460 - lift, eio(seg(t, 10.0, 11.8)), 1 - es(seg(t, 17.0, 18.0)), '#F48FB8');
+  caps('CG NOORALIZA BINTI ALI', 30, 1580 - lift, .8 * es(seg(t, 11.6, 12.6)) * (1 - es(seg(t, 17.0, 18.0))), 10);
+  nameLock(t, C); seal(t);
+}
+// motion blur: purata beberapa sampel ketika gerakan kamera laju
+const SH = document.createElement('canvas'); SH.width = W; SH.height = H; const shx = SH.getContext('2d');
+window.render = function (t) {
+  t = ((t % DUR) + DUR) % DUR;
+  const fast = t > 18.6 && t < 20.6, n = fast ? 6 : 1;
+  if (n === 1) { frame(t); O.drawImage(cv, 0, 0); return; }
+  for (let i = 0; i < n; i++) { frame(t + (i / n - .5) / 60); shx.globalAlpha = 1 / (i + 1); shx.drawImage(cv, 0, 0); }
+  O.drawImage(SH, 0, 0);
+};
+
+window.READY = (async () => {
+  await document.fonts.load('300 128px Sans'); await document.fonts.load('800 26px Sans'); await document.fonts.load('italic 400 100px SerifIt');
+  IMG = await loadImg('assets/foto1.jpg'); layoutLock();
+  if (!/render/.test(location.search)) { const t0 = performance.now(); const loop = () => { window.render((performance.now() - t0) / 1000); requestAnimationFrame(loop); }; loop(); }
+  return true;
+})();
+</script></body></html>
