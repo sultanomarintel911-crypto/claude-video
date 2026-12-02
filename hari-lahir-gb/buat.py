@@ -173,27 +173,14 @@ def cached(key, fn):
     return _cache[key]
 
 def intro(t):
+    """pembukaan misteri: tiada tulisan, hanya bokeh dan cahaya emas yang perlahan membesar"""
     img = BG * ease_out(seg(t, 0, 0.8))
     b = bokeh(t, ease_out(seg(t, 0.2, 1.5)))
     if b is not None: img = img + b * 0.8
-    # garis emas melebar
-    L = layer(); d = ImageDraw.Draw(L)
-    ln = 330 * ease_out(seg(t, 0.4, 1.4))
-    d.rectangle([W / 2 - ln, H / 2 + 92, W / 2 + ln, H / 2 + 94], fill=GOLD + (220,))
-    img = over(img, glow(L, 6))
-    # "Selamat" ditulis
-    rv = ease_io(seg(t, 0.7, 2.1))
-    if rv > 0:
-        img = over(img, glow(gold_text("Selamat", F_SCRIPT, (W / 2, H / 2 - 110), reveal=rv), 16, 0.6))
-    p = seg(t, 1.9, 2.9)
-    if p > 0:
-        img = over(img, glow(gold_text("HARI LAHIR", F_CAPS, (W / 2, H / 2 + 30), alpha=ease_out(p),
-                                       track=int(60 * (1 - ease_out(p)) + 16)), 10, 0.5))
-    p2 = seg(t, 2.8, 3.6)
-    if p2 > 0:
-        L = layer(); d = ImageDraw.Draw(L)
-        d.text((W / 2, H / 2 + 150), "Guru Besar SK Sultan Omar", font=F_ITAL, fill=CREAM + (int(230 * ease_out(p2)),), anchor="mm")
-        img = over(img, L)
+    k = ease_io(seg(t, 1.0, T_A))
+    if k > 0:
+        g = np.exp(-(((xx - W / 2) / (W * (0.08 + 0.25 * k))) ** 2 + ((yy - H / 2) / (H * (0.1 + 0.3 * k))) ** 2))[..., None]
+        img = img + g * np.array([255, 200, 130]) * (0.25 + 0.6 * k) * k
     return img
 
 def title_over_a(t):
@@ -278,7 +265,7 @@ def frame(i):
             img = imb if t >= T_B + XF else img * (1 - q) + imb * q
         b = bokeh(t, 0.35)
         img = img + b * 0.45
-        for lay in (title_over_a(t), caption(t, T_A + 4.0, T_A + 10.5, "Hari istimewa, untuk insan yang istimewa"),
+        for lay in (caption(t, T_A + 4.0, T_A + 10.5, "Hari istimewa, untuk insan yang istimewa"),
                     lower_third(t, T_B + 2.2, T_B + 9.5)):
             if lay is not None: img = over(img, lay)
         confetti(dc, t, T_B + 0.4, 1.0)
