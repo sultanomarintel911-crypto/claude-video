@@ -1,7 +1,7 @@
 """Lagu piano asli untuk video hari jadi (D major, 80 BPM, 4/4). Tiada kesan bunyi, piano + gesekan lembut sahaja.
 python3 muzik.py  ->  out/muzik.wav  (48 kHz stereo)
 Struktur bar (1 bar = 3 s) diselaraskan dengan babak dalam render.py:
-  bar 0 pengenalan (kiraan filem) | bar 1-2 tajuk | bar 3-34 babak | bar 35-38 penutup | bar 39 gema
+  bar 0 pengenalan (kiraan filem) | bar 1-2 tajuk | bar 3-59 babak | bar 60-63 penutup | bar 64 gema
 """
 import numpy as np, wave, os
 
@@ -9,7 +9,8 @@ SR = 48000
 BPM = 80
 BEAT = 60 / BPM
 BAR = 4 * BEAT
-TOTAL = 40 * BAR + 2.0
+NBARS = 65
+TOTAL = NBARS * BAR + 2.0
 N = int(TOTAL * SR)
 rng = np.random.default_rng(7)
 
@@ -80,9 +81,6 @@ C = {
 A  = ['D', 'A/C#', 'Bm7', 'Gmaj7']
 LF = ['Em7', 'F#m7', 'Gmaj7', 'A']
 BR = ['Bm7', 'Gmaj7', 'D', 'A']
-prog = (['Dadd9', 'Gmaj7', 'A'] + A + A + LF + A[:3] + ['G'] + BR + A + LF + A[:3] + ['G']
-        + ['Gmaj7', 'A', 'Bm7', 'Asus', 'D'])
-assert len(prog) == 40
 mA  = [[(0, 78, 1.5), (1.5, 76, .5), (2, 74, 1), (3, 69, 1)], [(0, 73, 1.5), (1.5, 74, .5), (2, 76, 2)],
        [(0, 74, 1.5), (1.5, 73, .5), (2, 71, 1), (3, 66, 1)], [(0, 67, 1), (1, 69, 1), (2, 71, 2)]]
 mA2 = [[(0, 78, 1.5), (1.5, 76, .5), (2, 74, 1), (3, 78, 1)], [(0, 76, 1), (1, 78, 1), (2, 76, 1), (3, 73, 1)],
@@ -93,25 +91,31 @@ mBR = [[(0, 78, 2), (2, 74, 2)], [(0, 71, 1), (1, 74, 1), (2, 76, 2)],
        [(0, 78, 1.5), (1.5, 76, .5), (2, 74, 2)], [(0, 73, 2), (2, 76, 2)]]
 mFI = [[(0, 71, 1), (1, 74, 1), (2, 78, 2)], [(0, 76, 1), (1, 78, 1), (2, 81, 2)],
        [(0, 78, 2), (2, 76, 1), (3, 74, 1)], [(0, 76, 4)]]
+AG = A[:3] + ['G']
+# (akord, melodi, tahap gesekan, jarang?) bagi setiap bahagian 4 bar dalam badan lagu
+SECT = [(A, mA, 0, False), (A, mA2, 0.45, False), (LF, mLF, 0.7, False), (BR, mBR, 0.4, True),
+        (A, mA, 0.8, False), (A, mA2, 0.85, False), (LF, mLF, 0.95, False), (AG, mA, 0.9, False),
+        (BR, mBR, 0.5, True), (A, mA, 0.8, False), (A, mA2, 0.85, False), (LF, mLF, 1.0, False),
+        (BR, mBR, 0.6, True), (AG, mA, 1.1, False)]
+prog = ['Dadd9', 'Gmaj7', 'A']
 mel = {1: [(0, 74, 2), (2, 71, 2)], 2: [(0, 73, 2), (2, 76, 2)]}
-for start, ph in ((3, mA), (7, mA2), (11, mLF), (15, mA), (19, mBR), (23, mA2), (27, mLF), (31, mA), (35, mFI)):
-    for i, bar in enumerate(ph): mel[start + i] = bar
-DOUBLE = set(range(31, 35))
-def strings_level(b):
-    if b < 7: return 0
-    if b < 11: return 0.45
-    if b < 15: return 0.7
-    if b < 19: return 0.9
-    if b < 23: return 0.5          # jambatan: lebih lapang
-    if b < 27: return 0.8
-    if b < 31: return 0.95
-    return 1.1
+SLV = {}; SPARSE = {0, 1, 2}; DOUBLE = set()
+for ch, ph, lv, sp in SECT:
+    for i in range(4):
+        b0 = len(prog); prog.append(ch[i]); mel[b0] = ph[i]; SLV[b0] = lv
+        if sp: SPARSE.add(b0)
+for b0 in range(len(prog) - 4, len(prog)): DOUBLE.add(b0)
+b0 = len(prog); prog.append('A'); mel[b0] = [(0, 76, 2), (2, 73, 2)]; SLV[b0] = 1.0     # peralihan
+for i, ch in enumerate(['Gmaj7', 'A', 'Bm7', 'Asus']):
+    b0 = len(prog); prog.append(ch); mel[b0] = mFI[i]; SLV[b0] = 1.1
+prog.append('D')
+assert len(prog) == NBARS, len(prog)
+LAST = NBARS - 1
+def strings_level(b): return SLV.get(b, 0)
 def lh_level(b):
     if b < 3: return 0.27
-    if b < 15: return 0.31
-    if b < 19: return 0.34
-    if b < 23: return 0.28
-    return 0.34
+    if b in SPARSE: return 0.28
+    return 0.33
 
 def bar_t(b): return b * BAR
 
@@ -122,21 +126,21 @@ for b, name in enumerate(prog):
         for i, m in enumerate([bass + 12] + lh):                       # akord digulung perlahan
             piano(m, t0 + 0.6 + i * 0.22, 2.6, 0.30, pan=-0.2 + 0.1 * i)
         continue
-    if b == 39:
+    if b == LAST:
         for i, m in enumerate([bass, bass + 12] + lh + [74, 78, 81]):
             piano(m, t0 + i * 0.12, 4.5, 0.42 if m < 70 else 0.38, pan=-0.3 + 0.07 * i)
         strings(st, t0, t0 + 3.5, 0.9)
         continue
     soft = lh_level(b)
     piano(bass, t0, BAR * 0.95, soft + 0.05, pan=-0.25)
-    sparse = b < 3 or 19 <= b < 23
+    sparse = b in SPARSE
     pat = [0, 1, 2, 3] if sparse else [0, 1, 2, 3, 2, 1, 2, 3]
     step = BEAT if sparse else BEAT / 2
     for i, idx in enumerate(pat):
         sw = rng.uniform(-0.008, 0.008)
         piano(lh[idx], t0 + i * step + sw, BAR - i * step, soft * (1.0 if i % 2 == 0 else 0.85), pan=-0.15 + 0.08 * idx)
     for (bt, m, d) in mel.get(b, []):
-        v = 0.50 if b < 7 else (0.56 if b < 15 or 19 <= b < 23 else 0.6)
+        v = 0.50 if b < 7 else (0.55 if b in SPARSE else 0.6)
         piano(m, t0 + bt * BEAT + rng.uniform(0, 0.01), d * BEAT, v, pan=0.18)
         if b in DOUBLE:
             piano(m - 12, t0 + bt * BEAT + 0.005, d * BEAT, v * 0.45, pan=0.1)  # gandaan oktaf

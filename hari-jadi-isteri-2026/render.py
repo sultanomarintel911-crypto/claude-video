@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 M = os.path.join(HERE, 'media'); OUT = os.path.join(HERE, 'out'); FD = os.path.join(HERE, 'fonts')
 W, H, FPS = 1080, 1920, 30
 PX, PY, PW, PH = 80, 60, 920, 1800          # kawasan gambar di dalam bingkai filem
-DUR = 122.0
+DUR = 197.0
 XF = 1.4                                    # tempoh lebur silang
 CREAM = (247, 238, 222)
 
@@ -30,8 +30,10 @@ def font(name, size, var=None):
 # ------------------------------------------------------------------ garis masa
 # 1 bar muzik = 3 s (80 BPM). Babak 2 bar = 6 s; babak 4 bar = 12 s (dua rangkap).
 # Item foto: (nama, fokus x, fokus y, zum awal, zum akhir, anjakan x, anjakan y)
-def P(n, fx=0.5, fy=0.5, z0=1.0, z1=1.07, dx=0.0, dy=0.0):
-    return dict(src=n, f=(fx, fy), z=(z0, z1), d=(dx, dy))
+def P(n, fx=0.5, fy=0.5, z0=1.0, z1=1.07, dx=0.0, dy=0.0, fit=False):
+    return dict(src=n, f=(fx, fy), z=(z0, z1), d=(dx, dy), fit=fit)
+def F(n, z0=1.0, z1=1.05):            # foto melintang dipapar penuh lebar (kumpulan/pasangan)
+    return P(n, z0=z0, z1=z1, fit=True)
 B, T = 'bottom', 'top'
 S = [
  dict(k='leader', a=0.0, b=3.0),
@@ -43,27 +45,46 @@ S = [
       v=[(['Di sebalik kaca matamu', 'ada teduh', 'yang tidak pernah pudar.'], B),
          (['Setiap tutur katamu', 'menjadi penawar', 'segala resah di dadaku.'], B)]),
  dict(k='video', a=27.0, b=33.0, src='v_dagu', ss=0.3, v=[(['Dalam diammu ada damai', 'yang menjadi rumah', 'bagi hatiku.'], B)]),
- dict(k='multi', a=33.0, b=45.0, its=[P('p_kopi', 0.46, 0.40, 1.04, 1.12), P('p_pantai', 0.60, 0.5), P('p_telefon', 0.46, 0.5),
-                                     P('p_jalan', 0.52, 0.45, 1.02, 1.10)],
-      v=[(['Segelas kopi, hari yang biasa —', 'namun bersamamu,', 'semuanya menjadi bermakna.'], B),
-         (['Di pantai, di jalan, di mana jua —', 'langkahmu tetap', 'irama yang kucintai.'], B)]),
- dict(k='multi', a=45.0, b=51.0, its=[P('p_kek', 0.45, 0.5), P('p_senja', 0.5, 0.5)],
-      v=[(['Bersamamu, senja', 'bukan lagi penghujung hari,', 'tetapi permulaan rindu.'], B)]),
- dict(k='multi', a=51.0, b=63.0, its=[P('p_bayi', 0.5, 0.55, 1.10, 1.02, 0, -0.02), P('p_sofa', 0.50, 0.5, dx=0.07), P('p_minum', 0.5, 0.5),
-                                     P('p_seaside', 0.45, 0.55)],
-      v=[(['Engkau ibu yang penyayang;', 'dakapanmu tempat', 'anak-anak kita berteduh.'], T),
+ dict(k='multi', a=33.0, b=45.0, its=[F('c_kafe'), F('c_hujan'), F('c_pantai1')],
+      v=[(['Sejak engkau menjadi milikku,', 'dunia terasa lebih perlahan', 'dan lebih indah.'], B),
+         (['You are my calm,', 'my home,', 'my forever.'], B)]),
+ dict(k='multi', a=45.0, b=57.0, cap='HOSPITAL SULTAN HAJI AHMAD SHAH · TEMERLOH',
+      its=[P('p_bayi', 0.5, 0.55, 1.10, 1.02, 0, -0.02), P('p_sofa', 0.50, 0.5, dx=0.07)],
+      v=[(['Di wad bersalin itu,', 'engkau bertarung', 'antara sakit dan sabar —'], B),
+         (['demi menghadiahkan kami', 'cahaya mata', 'yang paling berharga.'], B)]),
+ dict(k='multi', a=57.0, b=69.0, its=[P('p_minum', 0.5, 0.5), P('p_seaside', 0.45, 0.55), P('p_peluk', 0.45, 0.45), P('p_laluan', 0.58, 0.5)],
+      v=[(['Engkau ibu yang penyayang;', 'dakapanmu tempat', 'anak-anak kita berteduh.'], B),
          (['Dari tangisan hingga tawa,', 'sabarmu tidak pernah', 'mengenal lelah.'], B)]),
- dict(k='multi', a=63.0, b=75.0, its=[P('p_tidur', 0.46, 0.55, 1.02, 1.10), P('p_peluk', 0.45, 0.45), P('p_laluan', 0.58, 0.5)],
+ dict(k='multi', a=69.0, b=81.0, its=[P('p_tidur', 0.46, 0.55, 1.02, 1.10), P('a_rapor', 0.5, 0.45, 1.0, 1.06), F('a_pasti'),
+                                     P('r_pizza', 0.5, 0.66, 1.15, 1.22)],
       v=[(['Letihmu jarang kauceritakan,', 'namun kasihmu', 'sentiasa kami rasakan.'], T),
-         (['Setiap pelukanmu', 'ialah doa', 'yang tidak bersuara.'], T)]),
- dict(k='printv', a=75.0, b=81.0, src='v_lambai', ss=3.8, v=[(['Setiap tawa di rumah kita', 'bermula daripada', 'hatimu yang lembut.'], B)]),
- dict(k='stack', a=81.0, b=93.0, cards=['p_anggerik', 'p_rumah', 'p_adik', 'p_kawan'],
+         (['Engkau guru pertama mereka —', 'dari alif, ba, ta', 'hingga pentas Alam Ria PASTI.'], T)]),
+ dict(k='printv', a=81.0, b=87.0, src='v_lambai', ss=3.8, v=[(['Setiap tawa di rumah kita', 'bermula daripada', 'hatimu yang lembut.'], B)]),
+ dict(k='multi', a=87.0, b=99.0, cap='MASJID KRISTAL · KUALA TERENGGANU', its=[F('m_kristal1'), F('m_kristal2')],
+      v=[(['Di hadapan Masjid Kristal,', 'aku memanjat syukur', 'kerana Allah mengirimkan engkau'], B),
+         (['menjadi teman hidupku —', 'di dunia,', 'dan insya-Allah, di syurga.'], B)]),
+ dict(k='multi', a=99.0, b=117.0, its=[P('p_kopi', 0.46, 0.40, 1.04, 1.12), F('r_merah'), F('r_restoran'), F('r_seafood'), F('r_anak'),
+                                      P('r_candid', 0.55, 0.80, 1.35, 1.42)],
+      v=[(['Segelas kopi, hari yang biasa —', 'namun bersamamu,', 'semuanya menjadi bermakna.'], B),
+         (['Sepinggan nasi, segelas teh ais,', 'dan gelak anak-anak', 'di meja makan kita.'], B),
+         (['The simplest days with you', 'are the ones', 'I treasure most.'], B)]),
+ dict(k='multi', a=117.0, b=132.0, its=[P('p_pantai', 0.60, 0.5), P('p_telefon', 0.46, 0.5), P('p_jalan', 0.52, 0.45, 1.02, 1.10),
+                                       P('p_kek', 0.45, 0.5), P('p_senja', 0.5, 0.5)],
+      v=[(['Di pantai, di jalan, di mana jua —', 'langkahmu tetap', 'irama yang kucintai.'], B),
+         (['Bersamamu, senja', 'bukan lagi penghujung hari,', 'tetapi permulaan rindu.'], B)]),
+ dict(k='multi', a=132.0, b=144.0, its=[F('k_kereta1'), F('k_kereta2'), F('k_kafe')],
+      v=[(['Dalam setiap perjalanan,', 'kereta kecil kita', 'sentiasa penuh dengan tawa.'], B),
+         (['Wherever we go,', 'as long as we are together,', 'we are home.'], B)]),
+ dict(k='stack', a=144.0, b=156.0, cards=['p_anggerik', 'p_rumah', 'p_adik', 'p_kawan'],
       v=[(['Bagai anggerik', 'yang mekar di halaman,', 'kasihmu menyuburkan', 'keluarga kita.'], B),
          (['Tawamu menghangatkan', 'setiap ruang', 'yang kausinggahi.'], B)]),
- dict(k='print', a=93.0, b=99.0, card='p_raya', v=[(['Bersama, kita membina', 'sebuah rumah', 'yang bernama keluarga.'], B)]),
- dict(k='video', a=99.0, b=105.0, src='v_swafoto', ss=10.6,
+ dict(k='print', a=156.0, b=162.0, card='p_raya', v=[(['Bersama, kita membina', 'sebuah rumah', 'yang bernama keluarga.'], B)]),
+ dict(k='multi', a=162.0, b=174.0, its=[F('c_peluk'), F('c_pantai2')],
+      v=[(['Saat hujan turun', 'dan jalan terasa sukar,', 'engkau tetap di sisiku.'], B),
+         (['Terima kasih, sayang,', 'kerana sentiasa ada —', 'dalam susah dan senang.'], B)]),
+ dict(k='video', a=174.0, b=180.0, src='v_swafoto', ss=10.6,
       v=[(['Dan akulah insan', 'yang paling bertuah', 'kerana dapat melangkah', 'di sisimu.'], B)]),
- dict(k='finale', a=105.0, b=DUR, card='p_keluarga'),
+ dict(k='finale', a=180.0, b=DUR, card='p_keluarga'),
 ]
 SLIDE = 0.9; GAP = 36
 SLIDES = []      # (masa mula, jarak) untuk gelongsor filem dalam babak 'multi'
@@ -120,6 +141,7 @@ class Assets:
             verse=font('CormorantGaramond-Italic.ttf', 62, 'Medium'),
             small=font('CormorantGaramond-Italic.ttf', 50, 'Medium'),
             caps=font('CormorantGaramond.ttf', 34, 'SemiBold'),
+            cap=font('CormorantGaramond.ttf', 27, 'SemiBold'),
             untuk=font('CormorantGaramond-Italic.ttf', 58, 'Regular'),
             script=font('GreatVibes-Regular.ttf', 132),
             fin1=font('GreatVibes-Regular.ttf', 108),
@@ -135,6 +157,12 @@ class Assets:
         if n not in self.img:
             self.img[n] = Image.open(os.path.join(M, n + '.jpg')).convert('RGB')
         return self.img[n]
+
+    def fitsrc(self, n):
+        k = n + '#fit'
+        if k not in self.img:
+            im = self.get(n); self.img[k] = im.resize((1100, round(1100 * im.height / im.width)), Image.LANCZOS)
+        return self.img[k]
 
     def card(self, n):
         """(gambar kad 836 px lebar, latar kabur kecil) untuk cetakan foto."""
@@ -318,9 +346,30 @@ def text_block(arr, s, t, lines, fkey, pos, t0, gap=None, reveal=1.7, t_out=None
     return env_total * fo
 
 def photo_item(it, t, t0, t1, blur=False):
+    if it.get('fit'):
+        return fit_item(it, t, t0, t1)
     im = A.img[it['src'] + '_blur'] if blur else A.get(it['src'])
     kb = dict(f=it['f'], z=it['z'], d=it['d'], t=(t0, t1))
     return grade(to_f(kb_crop(im, kb, t)))
+
+FIT_CY = 800
+def fit_item(it, t, t0, t1):
+    """Foto melintang penuh lebar di atas latar kabur dirinya sendiri, tepi atas/bawah dilembutkan."""
+    p = ease_io((t - t0) / (t1 - t0))
+    ci, bg = A.card(it['src'])
+    zb = 1.06 + 0.04 * p
+    bw, bh = int(PW * zb), int(PH * zb)
+    arr = to_f(bg.resize((bw, bh), Image.BILINEAR).crop(((bw - PW) // 2, (bh - PH) // 2, (bw - PW) // 2 + PW, (bh - PH) // 2 + PH))) * 0.45
+    src = A.fitsrc(it['src'])
+    z = it['z'][0] + (it['z'][1] - it['z'][0]) * p
+    w = int(PW * z); h = int(w * src.height / src.width)
+    fg = to_f(src.resize((w, h), Image.BILINEAR).crop(((w - PW) // 2, 0, (w - PW) // 2 + PW, h)))
+    hh = fg.shape[0]; y0 = FIT_CY - hh // 2
+    m = np.ones((hh, 1, 1), np.float32); fe = 40
+    m[:fe, 0, 0] = np.linspace(0, 1, fe); m[-fe:, 0, 0] = np.linspace(1, 0, fe)
+    ya, yb = max(0, y0), min(PH, y0 + hh)
+    arr[ya:yb] = arr[ya:yb] * (1 - m[ya - y0:yb - y0]) + fg[ya - y0:yb - y0] * m[ya - y0:yb - y0]
+    return grade(arr)
 
 def multi_layer(s, t, a, b):
     """Beberapa foto dalam satu babak: filem 'berjalan' satu bingkai ke atas antara foto."""
@@ -401,6 +450,10 @@ def scene_layer(i, t):
         text_block(arr, s, t, ['6  DISEMBER  2026'], 'caps', None, 5.6, reveal=1.6, t_out=7.9, y_override=[1010], track=4)
     elif k == 'finale':
         fin(arr, t, s['a'])
+    if 'cap' in s:   # kapsyen lokasi gaya filem
+        text_block(arr, s, t, [s['cap']], 'cap', None, s['a'] + 0.3, reveal=1.6, t_out=s['b'] - 1.2, y_override=[110], track=3)
+    if k in ('leader', 'finale') or s.get('title'):
+        pass
     elif 'v' in s:
         nv = len(s['v']); dv = (s['b'] - s['a']) / nv
         for vi, (lines, pos) in enumerate(s['v']):
@@ -438,7 +491,7 @@ def leak(t, rng_seed=11):
     amp = 0.10 + sum(0.42 * math.exp(-((t - bt) / 0.65) ** 2) for bt in BOUNDS)
     amp += sum(0.22 * math.exp(-((t - (st + SLIDE / 2)) / 0.5) ** 2) for st, _ in SLIDES)
     amp += 0.35 * math.exp(-((t - (DUR - 2.8)) / 1.0) ** 2)
-    amp += 0.18 * ease((t - 105) / 3) * (1 - ease((t - (DUR - 4)) / 1.5))
+    amp += 0.18 * ease((t - S[-1]['a']) / 3) * (1 - ease((t - (DUR - 4)) / 1.5))
     out = np.zeros((h, w, 3), np.float32)
     blobs = [((1.0, 0.50, 0.18), 0.05, 1.3, 0.0), ((1.0, 0.30, 0.22), 0.07, 0.9, 2.0), ((1.0, 0.78, 0.42), 0.04, 1.1, 4.1)]
     for j, (col, sp, rad, ph) in enumerate(blobs):
