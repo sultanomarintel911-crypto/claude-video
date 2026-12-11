@@ -6,7 +6,7 @@ Hasil: `hari-pantai-kita.mp4` · poster `poster.jpg` · bina semula dengan `./bu
 ## Momen terbaik yang dipilih
 | Output | Babak | Sumber | Nota |
 |---|---|---|---|
-| 0.00–3.75 | Tiba di pantai | 0.30–3.95 | tirai letterbox terbuka (ease in-out) |
+| 0.00–3.75 | Tiba di pantai | 0.30–3.95 | pudar masuk dari hitam |
 | 3.75–6.25 | Layang-layang | 5.90–8.10 | gerak perlahan, bingkai diadun |
 | 6.25–10.00 | Istana pasir | 8.95–12.95 | |
 | 10.00–15.00 | Mama suap adik | 14.00–17.85 | **kejutan 1**: zum masuk + speed ramp 0.35× + hati pop |
@@ -20,10 +20,12 @@ Dibuang: babak layang-layang kedua (ulang) dan semua lebur silang asal (bayang b
 - **Gred warna** (`render.py: grade`): ketepuan diturunkan, lengkung-S filem, bayang teal + sorotan oren,
   hitam "matte", halasi pada sorotan, vignet, butiran filem; babak matahari terbenam lebih keemasan.
 - **Gerakan**: semua gerakan kamera, lebur silang dan teks guna easing (sine/cubic/smootherstep in-out).
-  Output 48 fps supaya Ken Burns licin.
+  Output 48 fps supaya Ken Burns licin. Bingkai penuh 16:9 (tiada jalur letterbox); zum dihadkan ≤ 1.07
+  dan disemat ke atas supaya kepala dan kaki tidak terpotong.
 - **Kapsyen**: tipografi kinetik ikut rujukan. Huruf muncul satu demi satu dalam tiga lapis: serif italic putih
   (Playfair Display), huruf sempit gergasi merah/krim (Anton) dan sans tebal (Montserrat).
-  Untuk kejar ombak, KEJAR | OMBAK! mengapit subjek.
+  Perkataan gergasi diletak **di belakang orang**: `masks.py` menjana topeng orang setiap bingkai (rembg
+  `u2net_human_seg`, dilicinkan merentas masa), dan `render.py` melukis teks, kemudian menampal semula orang di atasnya.
 - **Audio**: audio asal dibisukan. `mix.py` mensintesis lagu asli 96 BPM (C–G–Am–F): ukulele, kotak muzik, pad,
   bass dan dram ringan, serta whoosh, riser, boom, "bloop" hati, detik kiraan dan klik rana. Semua potongan jatuh pada ketukan.
 

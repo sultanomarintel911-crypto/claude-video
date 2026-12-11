@@ -18,8 +18,8 @@ D = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(D, 'bahan', 'asal.mp4')
 SW, SH, SFPS = 1280, 720, 24
 W, H, FPS = T.W, T.H, T.FPS
-BAR = round((H - W / 2.39) / 2)          # 138 px: nisbah 2.39:1
 rng = np.random.default_rng(3)
+MASKS = None                             # diisi dalam main() daripada out/masks.npy
 
 # ── Easing ──
 def clamp(x): return min(1.0, max(0.0, x))
@@ -122,7 +122,14 @@ def render_clip(c, t, frames):
         img = frames[i0 + 1] if (a > .5 and (i0 + 1) in frames) else f0
     x0, y0, w, h = view_rect(*camera(c, t))
     out = Image.fromarray(img).transform((W, H), Image.AFFINE, (w / W, 0, x0, 0, h / H, y0), resample=Image.BICUBIC)
-    return np.asarray(out, np.float32)
+    # topeng orang: ikut transformasi kamera yang sama (topeng disimpan 640x360)
+    mi = i0 if (a <= .5 or sp < .9) else i0 + 1
+    mk = MASKS[mi] if MASKS is not None and mi < len(MASKS) else np.zeros((360, 640), np.uint8)
+    sx, sy = mk.shape[1] / SW, mk.shape[0] / SH
+    m = Image.fromarray(mk).transform((W, H), Image.AFFINE, (w / W * sx, 0, x0 * sx, 0, h / H * sy, y0 * sy), resample=Image.BILINEAR)
+    m = np.asarray(m, np.float32) / 255
+    m = np.clip((m - .25) / .5, 0, 1)                                  # tepi lebih tegas tetapi masih lembut
+    return np.asarray(out, np.float32), m[..., None]
 
 # ── Lapisan grafik (dibina sekali) ──
 def text_sprite(txt, f, fill=(255, 250, 242), shadow=.55, track=0, blur=4):
@@ -166,15 +173,19 @@ RED, CREAM, WHITE = (214, 36, 52), (248, 238, 220), (255, 255, 255)
 STYLE = {   # fon, warna, sela huruf (s), jarak ke baris seterusnya (px)
     'it':   (lambda: font('PlayfairItalic', 68, [700]), WHITE, .035, -4),
     'itr':  (lambda: font('PlayfairItalic', 108, [900]), RED, .045, 6),
-    'big':  (lambda: font('Anton', 225), RED, .055, -22),
-    'bigc': (lambda: font('Anton', 225), CREAM, .055, -22),
-    'bigcs': (lambda: font('Anton', 172), CREAM, .055, -18),
+    'big':  (lambda: font('Anton', 360), RED, .06, -30),
+    'bigc': (lambda: font('Anton', 360), CREAM, .06, -30),
+    'mega': (lambda: font('Anton', 450), RED, .07, -30),
+    'bigcs': (lambda: font('Anton', 300), CREAM, .06, -26),
     'sans': (lambda: font('Montserrat', 62, [800]), WHITE, .03, 6),
 }
 class KText:
     def __init__(self, txt, sty):
-        f = STYLE[sty][0](); self.fill = STYLE[sty][1]; self.stagger = STYLE[sty][2]; self.gap = STYLE[sty][3]
-        self.sty = sty; pad = 40; x0, y0, x1, y1 = f.getbbox(txt)
+        sty, _, size = sty.partition('@')                               # 'big@260' = gaya big, saiz 260 px
+        f = STYLE[sty][0]()
+        if size: f = f.font_variant(size=int(size))
+        self.fill = STYLE[sty][1]; self.stagger = STYLE[sty][2]; self.gap = STYLE[sty][3]
+        self.sty = sty; self.behind = sty.startswith('big') or sty == 'mega'; pad = 40; x0, y0, x1, y1 = f.getbbox(txt)
         im = Image.new('RGBA', (x1 + pad * 2, y1 + pad * 2), (0, 0, 0, 0)); sh = Image.new('L', im.size, 0)
         ImageDraw.Draw(im).text((pad, pad), txt, font=f, fill=self.fill)
         ImageDraw.Draw(sh).text((pad, pad + 4), txt, font=f, fill=255)
@@ -200,18 +211,18 @@ def layout_group(g):
         for txt, sty, pos, al in g['items']: items.append((KText(txt, sty), pos, al))
     return items
 
-def draw_group(canvas, g, items, t):
+def draw_group(canvas, g, items, t, layer):
     t0, t1 = g['t']
     if not (t0 <= t < t1): return
     out_k = sine_io((t - (t1 - .32)) / .32)
     for n, (k, (x, y), al) in enumerate(items):
         ti = t0 + n * T.BEAT / 2; u = t - ti
-        if u <= 0: continue
+        if u <= 0 or (layer == 'behind') != k.behind: continue
         sp = k.frame(u); w, h = sp.size
-        big = k.sty.startswith('big')
+        big = k.behind
         sc = lerp(1.07, 1.0, out_cubic(u / .55)) if big else 1.0
         dy = 18 * (1 - out_cubic(u / .5)) - 12 * out_k
-        cx = (x - k.ink[0] + w / 2) if al == 'l' else (x - k.ink[2] + w / 2)
+        cx = {'l': x - k.ink[0], 'r': x - k.ink[2], 'c': x - (k.ink[0] + k.ink[2]) / 2}[al] + w / 2
         cy = y - k.ink[1] + h / 2 + dy
         al_ = 1 - out_k
         if g.get('glitch') and u < .35:                                   # pemisahan RGB semasa masuk
@@ -281,14 +292,15 @@ def window(t, t0, t1, fin=.4, fout=.35):
 # ── Satu bingkai ──
 def frame_at(t, frames, A):
     if t < T.SHUTTER:
-        canvas = None
+        canvas = None; mask = None
         for c in T.CLIPS:
             v0, v1 = c['vis']
             if not (v0 <= t < v1 + 1e-9) and not (c is T.CLIPS[-1] and t >= v0): continue
-            img = render_clip(c, min(t, v1 - 1e-4), frames)
+            img, mk = render_clip(c, min(t, v1 - 1e-4), frames)
             hard_in = c['id'] in ('A', 'E')
             al = 1.0 if (hard_in or canvas is None) else smoother((t - v0) / T.XF)
             canvas = img if canvas is None else canvas * (1 - al) + img * al
+            mask = mk if mask is None else mask * (1 - al) + mk * al
         # kejutan: kilat putih + aberasi warna pada DROP
         if T.DROP <= t < T.DROP + .4:
             k = int(round(16 * (1 - out_cubic((t - T.DROP) / .4))))
@@ -298,8 +310,14 @@ def frame_at(t, frames, A):
             fl = 1 - out_cubic((t - T.DROP) / .5) if t >= T.DROP else .5
             canvas = canvas + (255 - canvas) * fl * .92
         canvas *= A['vig']
+        # teks besar DI BELAKANG orang: lukis teks, kemudian tampal semula orang ikut topeng
+        if any(g['t'][0] <= t < g['t'][1] for g in T.GROUPS):
+            people = canvas.copy()
+            for g, items in zip(T.GROUPS, A['groups']): draw_group(canvas, g, items, t, 'behind')
+            canvas = canvas * (1 - mask) + people * mask
+            for g, items in zip(T.GROUPS, A['groups']): draw_group(canvas, g, items, t, 'front')
         # hati semasa zum ke Mama & adik
-        for i, (t0, (hx, hy), spr) in enumerate(zip(T.HEARTS, [(1530, 330), (1690, 250), (1430, 215)], ['heart', 'heart_s', 'heart_s'])):
+        for i, (t0, (hx, hy), spr) in enumerate(zip(T.HEARTS, T.HEART_POS, ['heart', 'heart_s', 'heart_s'])):
             if t0 <= t < t0 + 2.3:
                 u = t - t0
                 sc = out_back(u / .38) * (1 - .25 * sine_io((u - 1.8) / .5))
@@ -310,11 +328,7 @@ def frame_at(t, frames, A):
             if t0 <= t < t0 + .62:
                 u = t - t0
                 paste(canvas, A['count'][n], 1600, 560, clamp(u / .07) * (1 - sine_io((u - .3) / .32)), lerp(1.45, 1.0, out_cubic(u / .3)))
-        # jalur letterbox: tirai terbuka dengan ease in-out
-        bh = int(round(lerp(H / 2, BAR, smoother(t / 1.5))))
-        canvas[:bh] = 0; canvas[H - bh:] = 0
-        for g, items in zip(T.GROUPS, A['groups']):
-            draw_group(canvas, g, items, t)
+        canvas *= smoother((t - T.FADE_IN[0]) / (T.FADE_IN[1] - T.FADE_IN[0]))   # pudar masuk dari hitam
         fl = sine_io((t - (T.SHUTTER - .06)) / .06)                    # rana: putih naik sebelum potong
         if fl > 0: canvas = canvas + (255 - canvas) * fl
     else:
@@ -368,6 +382,10 @@ def main():
     for c in T.CLIPS:
         for i in range(int(c['src'][0] * SFPS) - 1, int(c['src'][1] * SFPS) + 2): kind[i] = c['grade']
     frames = {i: grade(f, kind.get(i, 'day')) for i, f in frames.items()}
+    global MASKS
+    mp = os.path.join(D, 'out', 'masks.npy')
+    MASKS = np.load(mp) if os.path.exists(mp) else None
+    if MASKS is None: print('AMARAN: tiada out/masks.npy (jalankan masks.py); teks tidak akan di belakang orang')
     G['frames'] = frames; G['A'] = build_assets(frames)
     if '--still' in sys.argv:
         for s in sys.argv[sys.argv.index('--still') + 1:]:
