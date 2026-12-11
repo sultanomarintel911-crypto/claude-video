@@ -1,23 +1,25 @@
-"""Garis masa bersama untuk render.py (gambar) dan mix.py (muzik).
+"""Garis masa bersama untuk render.py (gambar) dan mix.py (audio).
 
-Tempo 96 BPM: 1 ketukan = 0.625 s, 1 bar = 2.5 s. Setiap potongan jatuh pada ketukan,
-jadi gambar dan muzik bergerak serentak.
+Lagu: "Above and Beyond" (Silent Partner), 105.5 BPM: 1 ketukan = 0.569 s, 1 bar = 2.275 s.
+Video bermula pada bahagian lembut lagu (SONG0 = 77.64 s); lagu "meletup" tepat pada DROP (ketukan 24).
+Setiap potongan jatuh pada ketukan, jadi gambar dan muzik bergerak serentak.
 """
-BPM = 96
-BEAT = 60 / BPM            # 0.625 s
+BPM = 105.5
+BEAT = 60 / BPM            # 0.5687 s
+SONG0 = 77.64              # saat dalam lagu yang jadi 0.0 dalam video (awal breakdown, bar 34)
 FPS = 48                   # 2x 24 fps sumber: gerakan kamera lebih licin, isi lukisan tidak bergegar
 W, H = 1920, 1080
-DUR = 40 * BEAT            # 25.0 s
+DUR = 40 * BEAT            # 22.75 s
 XF = 0.5                   # panjang lebur silang (s)
 
 def b(n):                  # ketukan -> saat
     return n * BEAT
 
 # Titik potong (saat)
-CUT_AB, CUT_BC, CUT_CD = b(6), b(10), b(16)     # 3.75, 6.25, 10.0
-DROP = b(24)                                     # 15.0  kejutan: kilat + tumbukan zum + muzik "drop"
-CUT_EG = b(28)                                   # 17.5  matahari terbenam
-SHUTTER = b(34)                                  # 21.25 kejutan: rana kamera -> polaroid
+CUT_AB, CUT_BC, CUT_CD = b(6), b(10), b(16)     # 3.41, 5.69, 9.10
+DROP = b(24)                                     # 13.65 kejutan: kilat + tumbukan zum + muzik "drop"
+CUT_EG = b(28)                                   # 15.93 matahari terbenam
+SHUTTER = b(34)                                  # 19.34 kejutan: rana kamera -> polaroid
 COUNT = [b(31), b(32), b(33)]                    # 3 · 2 · 1
 
 # Babak terpilih (julat sumber yang bersih, tanpa lebur silang asal)
@@ -35,8 +37,8 @@ CLIPS = [
     # Babak D: zum kejutan ke Mama menyuap adik + gerak perlahan (speed ramp)
     dict(id='D', src=(14.00, 17.85), vis=(CUT_CD - XF / 2, DROP),
          kb=(1.0, 1.04, (0.50, 0.50), (0.50, top(1.04))), grade='day',
-         punch=dict(t_in=(10.0, 10.65), t_out=(12.45, 13.25), z=1.38, c=(0.72, 0.40)),
-         slow=dict(t=(10.3, 12.5), k=0.35)),
+         punch=dict(t_in=(b(16), b(17)), t_out=(b(20), b(21.25)), z=1.38, c=(0.72, 0.40)),
+         slow=dict(t=(b(16.5), b(20)), k=0.35)),
     # Babak E: potong keras pada DROP, tumbukan zum + kilat + aberasi warna
     dict(id='E', src=(18.75, 21.30), vis=(DROP, CUT_EG + XF / 2),
          kb=(1.0, 1.03, (0.50, 0.50), (0.50, 0.50)), grade='day',
@@ -52,20 +54,20 @@ CLIPS = [
 # Item: (teks, gaya, (x, y_atas), jajaran l/c/r) dalam piksel skrin 1920x1080.
 # Gaya big/bigc/mega diletak DI BELAKANG orang (topeng segmentasi), yang lain di depan.
 GROUPS = [
-    dict(t=(0.9, 3.55), items=[('hari ini', 'it', (1000, 55), 'l'), ('CUTI', 'big', (995, 135), 'l'),
+    dict(t=(b(1.5), b(5.75)), items=[('hari ini', 'it', (1000, 55), 'l'), ('CUTI', 'big', (995, 135), 'l'),
                                ('keluarga', 'sans', (1885, 430), 'r')]),
-    dict(t=(4.0, 6.05), items=[('layang-layang', 'it', (395, 160), 'l'), ('TERBANG', 'bigc', (385, 235), 'l'),
+    dict(t=(b(6.4), b(9.75)), items=[('layang-layang', 'it', (395, 160), 'l'), ('TERBANG', 'bigc', (385, 235), 'l'),
                                ('tinggi', 'itr', (1890, 250), 'r')]),
-    dict(t=(6.55, 9.75), items=[('kita bina', 'it', (970, 18), 'l'), ('ISTANA', 'big', (960, 95), 'l'),
+    dict(t=(b(10.5), b(15.6)), items=[('kita bina', 'it', (970, 18), 'l'), ('ISTANA', 'big', (960, 95), 'l'),
                                 ('pasir', 'sans', (1890, 430), 'r')]),
-    dict(t=(10.7, 13.4), items=[('suap sikit,', 'it', (900, 45), 'l'), ('SAYANG', 'big', (890, 120), 'l')]),
-    dict(t=(15.0, 17.3), glitch=True, items=[('jom', 'it', (45, 8), 'l'), ('KEJAR', 'big@260', (640, 75), 'r'),
+    dict(t=(b(17.1), b(21.5)), items=[('suap sikit,', 'it', (900, 45), 'l'), ('SAYANG', 'big', (890, 120), 'l')]),
+    dict(t=(b(24), b(27.7)), glitch=True, items=[('jom', 'it', (45, 8), 'l'), ('KEJAR', 'big@260', (640, 75), 'r'),
                                              ('OMBAK!', 'big@260', (870, 75), 'l')]),
-    dict(t=(17.85, 19.3), items=[('semua...', 'it', (1890, 22), 'r'), ('SENYUM!', 'bigc@240', (1895, 95), 'r')]),
+    dict(t=(b(28.6), b(30.9)), items=[('semua...', 'it', (1890, 22), 'r'), ('SENYUM!', 'bigc@240', (1895, 95), 'r')]),
 ]
-OUTRO_TITLE = 'Hari Pantai Kita'
+OUTRO_TITLE = 'Abi, Umi, Abang, Adik'
 OUTRO_SUB = ('kenangan', 'PALING MANIS')
 HEART_POS = [(1790, 600), (1865, 495), (1725, 470)]
-HEARTS = [b(18) + 0.0, b(18) + 0.3125, b(18) + 0.625]   # pop pada 1/8 ketukan selepas zum masuk
+HEARTS = [b(18), b(18.5), b(19)]                  # pop pada 1/8 ketukan selepas zum masuk
 FADE_IN = (0.0, 0.9)
-FADE_OUT = (24.1, DUR)
+FADE_OUT = (DUR - 0.9, DUR)

@@ -352,7 +352,7 @@ def frame_at(t, frames, A):
         paste(canvas, shadow, W / 2, cy + 8, 1.0, sc * .985, rot)
         hu = u - (T.b(37.5) - T.SHUTTER)
         if hu > 0:
-            paste(canvas, A['heart_s'], W / 2 + 255, cy + 330, clamp(hu / .1), .8 * out_back(hu / .4), -12)
+            paste(canvas, A['heart_s'], W / 2 + 372, cy + 337, clamp(hu / .1), .8 * out_back(hu / .4), -12)
         su = u - (T.b(37) - T.SHUTTER)
         paste(canvas, A['sub'], W / 2, 975 + 12 * (1 - sine_io(su / .7)), .92 * sine_io(su / .7))
         for i, (sx, sy, ss, ph) in enumerate(A['spark_pos']):
