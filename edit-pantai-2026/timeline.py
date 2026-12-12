@@ -65,6 +65,22 @@ GROUPS = [
                                              ('OMBAK!', 'big@260', (870, 75), 'l')]),
     dict(t=(b(28.6), b(30.9)), items=[('semua...', 'it', (1890, 22), 'r'), ('SENYUM!', 'bigc@240', (1895, 95), 'r')]),
 ]
+# Versi 9:16 (TikTok, 1080x1920): video penuh dalam panel di tengah (tiada orang dipotong), latar kabur atas/bawah.
+# Perkataan gergasi duduk di atas panel dan bahagian bawahnya terlindung di belakang kepala dalam panel.
+PW, PH = 1080, 1920
+PANEL_Y = 640                                     # panel 1080x608 pada y 640..1248
+GROUPS_P = [
+    dict(t=GROUPS[0]['t'], items=[('hari ini', 'it', (540, 270), 'c'), ('CUTI', 'big@460', (540, 345), 'c'),
+                                  ('keluarga', 'sans', (540, 1290), 'c')]),
+    dict(t=GROUPS[1]['t'], items=[('layang-layang', 'it', (540, 470), 'c'), ('TERBANG', 'bigc@280', (540, 550), 'c'),
+                                  ('tinggi', 'itr', (540, 1280), 'c')]),
+    dict(t=GROUPS[2]['t'], items=[('kita bina', 'it', (540, 330), 'c'), ('ISTANA', 'big@360', (540, 405), 'c'),
+                                  ('pasir', 'sans', (540, 1290), 'c')]),
+    dict(t=GROUPS[3]['t'], items=[('suap sikit,', 'it', (540, 395), 'c'), ('SAYANG', 'big@330', (540, 470), 'c')]),
+    dict(t=GROUPS[4]['t'], glitch=True, items=[('jom kejar', 'itr', (540, 300), 'c'), ('OMBAK!', 'big@330', (540, 440), 'c')]),
+    dict(t=GROUPS[5]['t'], items=[('semua...', 'it', (540, 350), 'c'), ('SENYUM!', 'bigc@280', (540, 425), 'c')]),
+]
+COUNT_POS_P = (540, 1470)
 OUTRO_TITLE = 'Abi, Umi, Abang, Adik'
 OUTRO_SUB = ('kenangan', 'PALING MANIS')
 HEART_POS = [(1790, 600), (1865, 495), (1725, 470)]

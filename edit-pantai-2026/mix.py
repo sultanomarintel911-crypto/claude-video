@@ -15,6 +15,9 @@ SR = 48000
 N = int(DUR * SR)
 D = os.path.dirname(os.path.abspath(__file__))
 rng = np.random.default_rng(11)
+# --bersih: tanpa whoosh, bunyi hati, boom, detik kiraan dan loceng penutup (lagu + percikan + kilauan + rana sahaja)
+BERSIH = '--bersih' in __import__('sys').argv
+OUTNAME = 'mix_bersih.wav' if BERSIH else 'mix.wav'
 
 def load(path, start, dur):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{start:.4f}', '-t', f'{dur:.4f}', '-i', path,
@@ -69,23 +72,23 @@ def block(fr=1400):
     t = t_(.12); return (np.sin(2 * np.pi * fr * t) + .4 * np.sin(2 * np.pi * fr * 2.3 * t)) * np.exp(-t * 45)
 
 for t in (CUT_AB, CUT_BC, CUT_CD, CUT_EG):                              # whoosh lembut pada lebur silang
-    add(t - .5, whoosh(.72, 250, 2800, .7), .10)
+    if not BERSIH: add(t - .5, whoosh(.72, 250, 2800, .7), .10)
 for i, m in enumerate([84, 88, 91, 96, 100]):                           # kilauan semasa zum ke Mama & adik
     add(b(17) - .1 + i * .05, bell(hz(m), 1.2), .07, pan=-.4 + i * .2)
-for i, t in enumerate(HEARTS):                                          # "bloop" hati
+for i, t in enumerate([] if BERSIH else HEARTS):                        # "bloop" hati
     u = t_(.18); fr = 700 + 900 * (1 - np.exp(-u / .04)) + i * 120
     add(t, np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-u * 20), .14, pan=.3 + i * .15)
-add(DROP - .3, whoosh(.32, 600, 8000, .97), .22)                       # sedutan sebelum boom
+if not BERSIH: add(DROP - .3, whoosh(.32, 600, 8000, .97), .22)                       # sedutan sebelum boom
 u = t_(1.4)
 boom = np.sin(2 * np.pi * np.cumsum(38 + 60 * np.exp(-u / .05)) / SR) * np.exp(-u * 3.2)
 boom += filt(rng.standard_normal(len(u)), 'low', 1800) * np.exp(-u * 10) * .4
-add(DROP, boom, .5)
-for t in COUNT:                                                         # 3 · 2 · 1
+if not BERSIH: add(DROP, boom, .5)
+for t in ([] if BERSIH else COUNT):                                     # 3 · 2 · 1
     add(t, block(1500 if t < COUNT[-1] else 1900), .2)
 u = t_(.08); click = filt(rng.standard_normal(len(u)), 'band', [1500, 9000]) * np.exp(-u * 90)
 add(SHUTTER - .002, click, .45); add(SHUTTER + .07, click * .7, .4)     # rana kamera
 add(SHUTTER, filt(rng.standard_normal(len(t_(1.2))), 'band', [300, 3000]) * np.exp(-t_(1.2) * 4), .06)
-for i, m in enumerate([72, 79, 84, 88]):                                # loceng tajuk penutup
+for i, m in enumerate([] if BERSIH else [72, 79, 84, 88]):              # loceng tajuk penutup
     add(b(36) + i * .09, bell(hz(m), 2.5), .07, pan=-.3 + i * .2)
 
 # gema kecil untuk kesan bunyi sahaja
@@ -100,7 +103,7 @@ mix *= smooth((DUR - tt) / 1.2)[:, None]
 pk = np.abs(mix).max()
 mix = np.tanh(mix / max(pk, 1e-9) * 1.25) / np.tanh(1.25) * .93       # pengehad lembut, puncak ≈ -0.6 dBFS
 os.makedirs(os.path.join(D, 'out'), exist_ok=True)
-with wave.open(os.path.join(D, 'out', 'mix.wav'), 'wb') as w:
+with wave.open(os.path.join(D, 'out', OUTNAME), 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.clip(mix, -1, 1) * 32767).astype('<i2').tobytes())
-print('out/mix.wav', f'{DUR:.2f}s', 'puncak mentah', round(float(pk), 3))
+print('out/' + OUTNAME, f'{DUR:.2f}s', 'puncak mentah', round(float(pk), 3))

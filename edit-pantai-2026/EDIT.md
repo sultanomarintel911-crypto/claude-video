@@ -1,7 +1,7 @@
 # Abi, Umi, Abang, Adik — suntingan sinematik (22.75 s, 1920×1080, 48 fps)
 
 Sumber: video lukisan keluarga di pantai (30 s, 1280×720, 7 babak dengan lebur silang asal).
-Hasil: `hari-pantai-kita.mp4` · poster `poster.jpg` · bina semula dengan `./build.sh`
+Hasil: `hari-pantai-kita.mp4` (16:9) · `hari-pantai-kita-9x16.mp4` (9:16 TikTok) · poster `poster.jpg` · bina semula dengan `./build.sh`
 (perlu `bahan/asal.mp4`, `bahan/lagu.mp3`, `bahan/percikan.mp3`; folder `bahan/` tidak dimasukkan ke git).
 
 ## Momen terbaik yang dipilih
@@ -33,6 +33,16 @@ Dibuang: babak layang-layang kedua (ulang) dan semua lebur silang asal (bayang b
   "Splashing Water" (YouTube Audio Library) dipakai sebagai bunyi ombak latar dan percikan semasa kejar ombak. Kesan bunyi lain
   (whoosh, kilauan, hati, boom, detik kiraan, rana, loceng) disintesis. Sebelum memuat naik ke platform awam, semak syarat lesen
   kedua-dua trek dalam YouTube Audio Library.
+
+## Versi 9:16 (TikTok)
+`render.py --portrait` → 1080×1920. Video penuh dalam panel 1080×608 di tengah (y 640), jadi tiada orang dipotong. Latar
+atas dan bawah ialah potongan tengah babak yang dikaburkan. Perkataan gergasi duduk di atas panel, dan bahagian bawahnya
+terlindung di belakang kepala (susun atur `GROUPS_P` dalam `timeline.py`). Kiraan 3·2·1 dan polaroid dibesarkan,
+dan teks dijauhkan dari zon butang TikTok.
+
+## Audio setiap versi
+- 16:9: `mix.py --bersih`, iaitu lagu + percikan air + kilauan + klik rana sahaja.
+- 9:16: `mix.py`, iaitu lagu + percikan air + semua kesan bunyi.
 
 ## Fon (SIL OFL 1.1, lesen dalam `fonts/`)
 Playfair Display, Anton, Montserrat, Caveat, Fraunces (Google Fonts).
