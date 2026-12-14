@@ -1,0 +1,23 @@
+{
+  "bpm": 90,
+  "fps": 30,
+  "groove": [2, 24],
+  "beats_total": 30,
+  "shots": [
+    {"src": "c1.mp4", "in": 1.2, "beats": 2, "zoom": 0.04},
+    {"src": "c2.mp4", "in": 3.0, "beats": 4, "speed": 1.5, "zoom": 0.02},
+    {"src": "c3.mp4", "in": 0.6, "beats": 2, "zoom": 0.04},
+    {"src": "c3.mp4", "in": 7.0, "beats": 2, "zoom": 0.03},
+    {"src": "c4.mp4", "in": 2.0, "beats": 4, "zoom": 0.05},
+    {"src": "c6.mp4", "in": 1.0, "beats": 2, "zoom": 0.04},
+    {"src": "c5.mp4", "in": 6.0, "beats": 4, "speed": 1.25, "zoom": 0.02},
+    {"src": "latte_kaunter.jpg", "beats": 4, "zoom": 0.08},
+    {"src": "c4.mp4", "in": 9.0, "beats": 6, "zoom": 0.03, "endcard": true}
+  ],
+  "text": {
+    "intro": {"beats": [0.3, 5.6], "title": "THE GRINDS", "sub": "coffee & a view"},
+    "view": {"beats": [10.3, 13.7], "kicker": "THE BEST", "word": "view."},
+    "coffee": {"beats": [16.3, 19.7], "kicker": "THE BEST", "word": "coffee."},
+    "end": {"beats": [24.4, 30], "title": "THE GRINDS", "sub": "COFFEE & PIZZA"}
+  }
+}
