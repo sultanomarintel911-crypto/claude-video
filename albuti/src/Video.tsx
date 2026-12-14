@@ -291,7 +291,7 @@ const Aksen: React.FC = () => {
         <Chip p={P(243)} tone="dim">Kasih sayang</Chip>
         <Chip p={P(248.5)} tone="dim">Menarik kepada Allah</Chip>
       </div>
-      <div style={{...row, opacity: win(269.5, 287.8)}}>
+      <div style={{...row, opacity: win(269.5, CLIP_END)}}>
         <Chip p={P(269.5)} tone="dim">Jauhi kesombongan</Chip>
         <Chip p={P(275)} tone="dim">Kawal nafsu & ego</Chip>
       </div>
