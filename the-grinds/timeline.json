@@ -1,23 +1,121 @@
 {
   "bpm": 161.418,
   "fps": 30,
-  "music": {"file": "lagu.mp3", "start": 76.876, "note": "4 bar sebelum 'drop' lagu (1:22.85) supaya drop jatuh pada beat 16"},
-  "beats_total": 64,
+  "music": {
+    "file": "lagu.mp3",
+    "start": 76.876,
+    "note": "4 bar sebelum 'drop' lagu (1:22.85) supaya drop jatuh pada beat 16"
+  },
+  "beats_total": 72,
   "shots": [
-    {"src": "c1.mp4", "in": 1.0, "beats": 8, "zoom": 0.05},
-    {"src": "c2.mp4", "in": 3.0, "beats": 8, "speed": 1.5, "zoom": 0.02},
-    {"src": "c3.mp4", "in": 0.6, "beats": 4, "zoom": 0.04},
-    {"src": "c3.mp4", "in": 7.0, "beats": 4, "zoom": 0.03},
-    {"src": "c4.mp4", "in": 2.0, "beats": 8, "zoom": 0.05},
-    {"src": "c6.mp4", "in": 1.0, "beats": 4, "zoom": 0.04, "look": "kopi"},
-    {"src": "c5.mp4", "in": 6.0, "beats": 8, "speed": 1.25, "zoom": 0.02, "look": "kopi"},
-    {"src": "latte_kaunter.jpg", "beats": 8, "zoom": 0.08, "look": "kopi"},
-    {"src": "c4.mp4", "in": 9.0, "beats": 12, "zoom": 0.03, "endcard": true}
+    {
+      "src": "c1.mp4",
+      "in": 1.0,
+      "beats": 8,
+      "zoom": 0.05
+    },
+    {
+      "src": "c2.mp4",
+      "in": 3.0,
+      "beats": 8,
+      "speed": 1.5,
+      "zoom": 0.02
+    },
+    {
+      "src": "c3.mp4",
+      "in": 0.6,
+      "beats": 4,
+      "zoom": 0.04
+    },
+    {
+      "src": "c3.mp4",
+      "in": 6.4,
+      "beats": 4,
+      "zoom": 0.03,
+      "note": "habis sebelum 8.5 s (budak masuk)"
+    },
+    {
+      "src": "c4.mp4",
+      "in": 2.0,
+      "beats": 8,
+      "zoom": 0.05
+    },
+    {
+      "src": "c6.mp4",
+      "in": 1.0,
+      "beats": 4,
+      "zoom": 0.04,
+      "look": "kopi"
+    },
+    {
+      "src": "c5.mp4",
+      "in": 8.7,
+      "beats": 8,
+      "speed": 1.0,
+      "zoom": 0.05,
+      "look": "kopi",
+      "note": "selepas 8.6 s sahaja (tiada budak)"
+    },
+    {
+      "src": "c7.mp4",
+      "in": 2.6,
+      "beats": 8,
+      "speed": 1.25,
+      "zoom": 0.03,
+      "look": "kopi",
+      "note": "dalam 2.0-8.8 s sahaja (tiada budak)"
+    },
+    {
+      "src": "barista.jpg",
+      "beats": 4,
+      "zoom": 0.07
+    },
+    {
+      "src": "latte_kaunter.jpg",
+      "beats": 4,
+      "zoom": 0.08,
+      "look": "kopi"
+    },
+    {
+      "src": "c4.mp4",
+      "in": 9.0,
+      "beats": 12,
+      "zoom": 0.03,
+      "endcard": true
+    }
   ],
   "text": {
-    "intro": {"beats": [0.6, 14.6], "title": "THE GRINDS", "sub": "coffee & a view"},
-    "view": {"beats": [24.5, 31.6], "word": "Dungun,", "kicker": "TERENGGANU"},
-    "coffee": {"beats": [36.5, 43.6], "kicker": "THE BEST", "word": "coffee."},
-    "end": {"beats": [52.3, 64], "title": "THE GRINDS", "sub": "COFFEE & PIZZA"}
+    "intro": {
+      "beats": [
+        0.6,
+        14.6
+      ],
+      "title": "THE GRINDS",
+      "sub": "coffee & a view"
+    },
+    "view": {
+      "beats": [
+        24.5,
+        31.6
+      ],
+      "word": "Dungun,",
+      "kicker": "TERENGGANU"
+    },
+    "coffee": {
+      "beats": [
+        36.5,
+        43.6
+      ],
+      "kicker": "THE BEST",
+      "word": "coffee."
+    },
+    "end": {
+      "beats": [
+        60.2,
+        72
+      ],
+      "title": "THE GRINDS",
+      "sub": "COFFEE & PIZZA"
+    }
   }
 }

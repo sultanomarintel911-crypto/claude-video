@@ -153,7 +153,22 @@ def sheared_text(text, font, fill, shear=0.18):
 
 LOGO_IMG = Image.open(LOGO).convert("RGBA")
 TX = TL["text"]
-END_TITLE = sheared_text(TX["end"]["title"], ImageFont.truetype(SANS_B, 118), (255, 255, 255, 255))
+def extrude(face, depth=12):
+    """Tajuk 3D: salinan gelap bertindan ke bawah-kanan di belakang muka teks."""
+    out = Image.new("RGBA", (face.width + depth, face.height + depth), (0, 0, 0, 0))
+    a = face.split()[3]
+    for k in range(depth, 0, -1):
+        c = int(60 + 90 * (1 - k / depth))
+        layer = Image.new("RGBA", face.size, (c, int(c * 0.8), int(c * 0.35), 255))
+        layer.putalpha(a)
+        out.alpha_composite(layer, (k, k))
+    out.alpha_composite(face, (0, 0))
+    return out
+
+
+END_TITLE = extrude(sheared_text(TX["end"]["title"], ImageFont.truetype(SANS_B, 118), (255, 255, 255, 255)))
+from logo3d import Coin  # noqa: E402
+COIN = Coin(LOGO)
 
 
 _g = (np.clip(1 - np.linspace(0, 1, int(H * 0.46)), 0, 1) ** 1.6 * 255).astype(np.uint8)
@@ -204,22 +219,17 @@ def overlay_frame(t):
     e = TX["end"]
     t0, t1 = e["beats"][0] * B, e["beats"][1] * B
     if t >= t0:
-        p = ease((t - t0) / 0.9)
-        a = p * (1 - ease((t - (t1 - 0.6)) / 0.6))
-        size = int(520 * (0.86 + 0.14 * p))
-        lg = LOGO_IMG.resize((size, size), Image.LANCZOS)
-        lg.putalpha(lg.split()[3].point(lambda v: int(v * a)))
-        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        sh.alpha_composite(lg, (int(cx - size / 2), int(H * 0.40 - size / 2)))
-        L.alpha_composite(with_shadow(sh, 0.5, 30))
-        q = ease((t - t0 - 0.45) / 0.7) * a
+        a = ease((t - t0) / 0.25) * (1 - ease((t - (t1 - 0.6)) / 0.6))
+        coin = Image.fromarray(COIN.render(t - t0, a), "RGBA")  # logo syiling 3D berpusing masuk
+        L.alpha_composite(coin, (int(cx - coin.width / 2), int(H * 0.38 - coin.height / 2)))
+        q = ease((t - t0 - 0.7) / 0.7) * a
         if q > 0:
             tt = END_TITLE.copy()
             tt.putalpha(tt.split()[3].point(lambda v: int(v * q)))
-            L.alpha_composite(with_shadow_small(tt), (int(cx - tt.width / 2), int(H * 0.40 + 300 + (1 - q) * 20)))
+            L.alpha_composite(with_shadow_small(tt), (int(cx - tt.width / 2), int(H * 0.38 + 380 + (1 - q) * 20)))
             sub = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            spaced(sub, e["sub"], T.f(SANS, 40), cx, H * 0.40 + 450, 14,
-                   ease((t - t0 - 0.8) / 0.6) * a, fill=(250, 200, 70))
+            spaced(sub, e["sub"], T.f(SANS, 40), cx, H * 0.38 + 540, 14,
+                   ease((t - t0 - 1.0) / 0.6) * a, fill=(250, 200, 70))
             L.alpha_composite(with_shadow(sub, 0.5, 10))
     return L
 

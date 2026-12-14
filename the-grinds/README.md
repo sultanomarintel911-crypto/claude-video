@@ -1,6 +1,6 @@
 # The Grinds — reel "best coffee & best view"
 
-9:16 · 1080×1920 · 30 fps · 23.8 s · lagu pilihan pengguna (`bahan/lagu.mp3`, mula 1:16.88, 161.4 BPM).
+9:16 · 1080×1920 · 30 fps · 26.8 s · lagu pilihan pengguna (`bahan/lagu.mp3`, mula 1:16.88, 161.4 BPM).
 Potongan tepat pada rentak; 'drop' lagu jatuh pada beat 16 (bunga pantai).
 
 ## Susunan
@@ -9,9 +9,13 @@ Potongan tepat pada rentak; 'drop' lagu jatuh pada beat 16 (bunga pantai).
 | 0–16 | rumput & pokok → berjalan ke pantai (dipercepat 1.5×) | THE GRINDS · *coffee & a view* |
 | 16–24 | bunga tapak kuda → kayu hanyut (drop lagu) | |
 | 24–32 | awan besar atas laut | *Dungun,* TERENGGANU |
-| 32–44 | kopi atas kayu hanyut → tolak masuk ke logo cawan | THE BEST *coffee.* |
-| 44–52 | latte art di kaunter ungu | |
-| 52–64 | kad penutup: logo + THE GRINDS · COFFEE & PIZZA | |
+| 32–44 | kopi atas kayu hanyut → close-up logo cawan | THE BEST *coffee.* |
+| 44–52 | kopi gelas dalam kedai (orbit) | |
+| 52–56 | barista di kaunter | |
+| 56–60 | latte art di kaunter ungu | |
+| 60–72 | kad penutup: logo syiling 3D (`logo3d.py`) + tajuk timbul THE GRINDS · COFFEE & PIZZA | |
+
+Bahagian klip yang ada budak sengaja tidak digunakan (lihat `note` dalam `timeline.json`).
 
 ## Rupa
 - **Stabilize**: vidstab 2 laluan (gegaran berkurang ~80%), `stabil.sh`
