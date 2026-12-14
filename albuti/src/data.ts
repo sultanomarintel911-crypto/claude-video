@@ -4,7 +4,7 @@ export const W = 1080;
 export const H = 1920;
 
 export const CLIP_START = 1.8;
-export const CLIP_END = 287.8;
+export const CLIP_END = 284.2; // suara Syeikh tamat ~283.5 s
 export const LEAD = 2.2;
 export const OUTRO = 4.0;
 export const TOTAL = Math.round((CLIP_END - CLIP_START + LEAD + OUTRO) * FPS);
