@@ -39,17 +39,24 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
-def grade_chain():
-    """LUT filem + bloom highlight halus + vignette lembut + grain."""
-    return [f"lut3d='{LUT}':interp=tetrahedral",
+KOPI = os.path.join(D, "assets", "kopi.cube")
+
+
+def grade_chain(sh):
+    """LUT filem (+ LUT kopi pada shot kopi) + bloom highlight halus + vignette + grain."""
+    kopi = sh.get("look") == "kopi"
+    lut = [f"lut3d='{LUT}':interp=tetrahedral"]
+    if kopi:
+        lut.append(f"lut3d='{KOPI}':interp=tetrahedral")
+    return lut + [
             "format=gbrp,split[g0][g1];[g1]curves=all='0/0 0.72/0 1/0.55',gblur=sigma=28[gb];"
             "[g0][gb]blend=all_mode=screen:all_opacity=0.22",
-            "vignette=angle=PI/5.5:mode=forward",
+            f"vignette=angle=PI/{8 if kopi else 5.5}:mode=forward",
             "noise=c0s=6:c0f=t+u"]
 
 
-def render_shot(i, sh, dst):
-    dur = sh["beats"] * B
+def render_shot(i, sh, dst, nframes):
+    dur = nframes / FPS
     z = sh.get("zoom", 0.03)
     # zum perlahan (push-in) sepanjang babak
     push = (f"scale=w='trunc({W}*(1+{z}*t/{dur:.4f})/2)*2':h=-2:eval=frame:flags=bicubic,"
@@ -64,12 +71,12 @@ def render_shot(i, sh, dst):
         vf = [f"setpts=PTS/{sp}", f"scale={W}:{H}:force_original_aspect_ratio=increase",
               f"crop={W}:{H}", "setsar=1", f"fps={FPS}", push]
         inp = ["-ss", f"{sh['in']:.3f}", "-t", f"{dur * sp + 0.2:.4f}", "-i", src]
-    vf += grade_chain()
+    vf += grade_chain(sh)
     if sh.get("endcard"):
         vf += ["gblur=sigma=26", "eq=brightness=-0.10:saturation=0.85"]
     vf += ["format=yuv420p"]
     run(["ffmpeg", "-v", "error", "-y", *inp, "-vf", ",".join(vf), "-an",
-         "-frames:v", str(round(dur * FPS)), "-c:v", "libx264", "-preset", "medium",
+         "-frames:v", str(nframes), "-c:v", "libx264", "-preset", "medium",
          "-crf", "14", dst])
 
 
@@ -179,7 +186,13 @@ def overlay_frame(t):
         c = TX[key]
         t0, t1 = c["beats"][0] * B, c["beats"][1] * B
         a = env(t, t0, t1, 0.5, 0.45)
-        if a > 0:
+        if a > 0 and key == "view":
+            # tag lokasi: "Dungun," besar italik, TERENGGANU kecil berjarak di bawah
+            p = ease((t - t0) / 0.7)
+            centred(TXT, c["word"], T.f(SERIF_I, 150), cx, H * 0.11 + (1 - p) * 24, a * p)
+            q = ease((t - t0 - 0.35) / 0.6)
+            spaced(TXT, c["kicker"], T.f(SERIF, 42), cx, H * 0.11 + 200, 18, a * q)
+        elif a > 0:
             spaced(TXT, c["kicker"], T.f(SERIF, 42), cx, H * 0.14, 18, a)
             p = ease((t - t0 - 0.15) / 0.7)
             centred(TXT, c["word"], T.f(SERIF_I, 150), cx, H * 0.14 + 50 + (1 - p) * 24, a * p)
@@ -220,16 +233,24 @@ def with_shadow_small(im):
 
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    mix = os.path.join(D, "out", "mix.wav")
+    mu = TL.get("music")
+    if mu:
+        mix, ss = os.path.join(D, "bahan", mu["file"]), mu["start"]
+    else:
+        mix, ss = os.path.join(D, "out", "mix.wav"), 0.0
     if not os.path.exists(mix):
-        raise SystemExit("Jalankan dahulu: python3 mix.py bahan/c4.mp4")
+        raise SystemExit("Muzik tiada: " + mix)
     tmp = tempfile.mkdtemp(prefix="grinds_")
     try:
         parts = []
+        b0 = 0
         for i, sh in enumerate(TL["shots"]):
             p = os.path.join(tmp, f"s{i:02d}.mp4")
-            print(f"babak {i + 1}/{len(TL['shots'])}: {sh['src']}")
-            render_shot(i, sh, p)
+            # sempadan bingkai dari masa beat kumulatif (tiada hanyutan)
+            nfr = round((b0 + sh["beats"]) * B * FPS) - round(b0 * B * FPS)
+            b0 += sh["beats"]
+            print(f"babak {i + 1}/{len(TL['shots'])}: {sh['src']} ({nfr} bingkai)")
+            render_shot(i, sh, p, nfr)
             parts.append(p)
         lst = os.path.join(tmp, "l.txt")
         open(lst, "w").writelines(f"file '{p}'\n" for p in parts)
@@ -241,10 +262,11 @@ def main():
         fo = TOTAL - 0.7
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", base,
                "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-               "-i", mix,
+               "-ss", f"{ss:.3f}", "-i", mix,
                "-filter_complex",
                f"[0:v][1:v]overlay=0:0:format=auto,fade=out:st={fo:.3f}:d=0.7,format=yuv420p[v];"
-               f"[2:a]atrim=0:{TOTAL:.3f},afade=out:st={TOTAL - 1.0:.3f}:d=1.0[a]",
+               f"[2:a]atrim=0:{TOTAL:.3f},asetpts=PTS-STARTPTS,afade=in:st=0:d=0.08,"
+               f"afade=out:st={TOTAL - 1.6:.3f}:d=1.6,aformat=channel_layouts=stereo[a]",
                "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "17",
                "-profile:v", "high", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart",
                "-frames:v", str(nf), OUT]
