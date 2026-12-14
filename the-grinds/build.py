@@ -181,7 +181,7 @@ def overlay_frame(t):
     L = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     cx = W / 2
     sa = max(env(t, TX[k]["beats"][0] * B - 0.2, TX[k]["beats"][1] * B + 0.2, 0.6, 0.6)
-             for k in ("intro", "view", "coffee"))
+             for k in ("intro", "view", "coffee", "cafe"))
     if sa > 0:
         L = Image.blend(L, SCRIM, 0.42 * sa)
 
@@ -192,12 +192,12 @@ def overlay_frame(t):
     t0, t1 = it["beats"][0] * B, it["beats"][1] * B
     a = env(t, t0, t1, 0.4, 0.7)
     if a > 0:
-        spaced(TXT, it["title"], T.f(SERIF, 96), cx, H * 0.15, 30, a, stagger=(t0, 0.05), t=t)
+        spaced(TXT, it["title"], T.f(SERIF, 88), cx, H * 0.15, 22, a, stagger=(t0, 0.05), t=t)
         sa = a * ease((t - t0 - 0.7) / 0.6)
         centred(TXT, it["sub"], T.f(SERIF_I, 46), cx, H * 0.15 + 128, sa)
 
     # kapsyen "the best view." / "the best coffee."
-    for key in ("view", "coffee"):
+    for key in ("view", "coffee", "cafe"):
         c = TX[key]
         t0, t1 = c["beats"][0] * B, c["beats"][1] * B
         a = env(t, t0, t1, 0.5, 0.45)

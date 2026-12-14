@@ -90,8 +90,8 @@
         0.6,
         14.6
       ],
-      "title": "THE GRINDS",
-      "sub": "coffee & a view"
+      "title": "COFFEE TO GO",
+      "sub": "a cup by the sea"
     },
     "view": {
       "beats": [
@@ -108,6 +108,14 @@
       ],
       "kicker": "THE BEST",
       "word": "coffee."
+    },
+    "cafe": {
+      "beats": [
+        44.5,
+        51.6
+      ],
+      "kicker": "BREWED AT",
+      "word": "The Grinds."
     },
     "end": {
       "beats": [

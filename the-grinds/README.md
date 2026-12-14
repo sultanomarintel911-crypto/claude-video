@@ -6,11 +6,11 @@ Potongan tepat pada rentak; 'drop' lagu jatuh pada beat 16 (bunga pantai).
 ## Susunan
 | Beat | Babak | Teks |
 |---|---|---|
-| 0–16 | rumput & pokok → berjalan ke pantai (dipercepat 1.5×) | THE GRINDS · *coffee & a view* |
+| 0–16 | rumput & pokok → berjalan ke pantai (dipercepat 1.5×) | COFFEE TO GO · *a cup by the sea* |
 | 16–24 | bunga tapak kuda → kayu hanyut (drop lagu) | |
 | 24–32 | awan besar atas laut | *Dungun,* TERENGGANU |
 | 32–44 | kopi atas kayu hanyut → close-up logo cawan | THE BEST *coffee.* |
-| 44–52 | kopi gelas dalam kedai (orbit) | |
+| 44–52 | kopi gelas dalam kedai (orbit) | BREWED AT *The Grinds.* |
 | 52–56 | barista di kaunter | |
 | 56–60 | latte art di kaunter ungu | |
 | 60–72 | kad penutup: logo syiling 3D (`logo3d.py`) + tajuk timbul THE GRINDS · COFFEE & PIZZA | |
