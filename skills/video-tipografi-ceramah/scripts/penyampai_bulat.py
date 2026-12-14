@@ -13,12 +13,15 @@ import cv2, numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("src"); ap.add_argument("out"); ap.add_argument("t0", type=float); ap.add_argument("t1", type=float)
 ap.add_argument("--band", nargs=2, type=int); ap.add_argument("--size", type=int, default=560)
+ap.add_argument("--xband", nargs=2, type=int, help="julat lajur piksel gambar sebenar (buang sempadan)")
+ap.add_argument("--crop", type=int, help="sisi segi empat dipotong (piksel sumber); lalai = sebesar mungkin")
 a = ap.parse_args()
 
 cap = cv2.VideoCapture(a.src)
 Wf, Hf = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 Y0, Y1 = a.band if a.band else (0, Hf)
-S = min(Y1 - Y0, Wf)
+X0, X1 = a.xband if a.xband else (0, Wf)
+S = a.crop or min(Y1 - Y0, X1 - X0)
 cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 ts, cx, cy = [], [], []
 t = a.t0
@@ -48,8 +51,8 @@ for i in range(int((a.t1 - a.t0) * 30)):
         ok, nf = cap.read()
         if not ok: break
         fr = nf
-    x0 = int(np.clip(np.interp(t, grid, sx) - S / 2, 0, Wf - S))
-    y0 = int(np.clip(np.interp(t, grid, sy) - S / 2, Y0, Y1 - S))
+    x0 = int(np.clip(np.interp(t, grid, sx) - S / 2, X0, X1 - S))
+    y0 = int(np.clip(np.interp(t, grid, sy) - S * 0.42, Y0, Y1 - S))
     c = cv2.resize(fr[y0:y0 + S, x0:x0 + S], (O, O), interpolation=cv2.INTER_LANCZOS4)
     c = cv2.addWeighted(c, 1.35, cv2.GaussianBlur(c, (0, 0), 1.2), -0.35, 0)
     p.stdin.write(c.tobytes())
