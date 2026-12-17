@@ -1,6 +1,6 @@
 # Dokumentari pendek: "GUARDIAN OF THE BREAKWATER": The Asian Water Monitor of Pantai Dungun
 
-- **Status:** pelan siap, render penuh **menunggu lagu** daripada pengguna.
+- **Status:** siap. Video: `Guardian_of_the_Breakwater.mp4` (master, 145 MB) dan `Guardian_of_the_Breakwater_share.mp4` (41 MB). Kedua-duanya tidak disimpan dalam git; bina semula dengan `python3 build.py`.
 - **Format:** 16:9, 1920×1080, 30 fps, bar sinema 2.39:1. Video pendek: sasaran 40–50 s (ikut lagu).
 - **Bahasa teks:** Inggeris, gaya profesional.
 - **Lokasi:** Pantai Dungun, Terengganu, Malaysia.
@@ -42,5 +42,11 @@ Masa sumber dalam saat. Masa sebenar setiap syot akan dipotong ikut rentak lagu.
 
 ## Bunyi
 
-- Lagu daripada pengguna (belum diterima).
-- Bunyi ombak asal daripada klip dicampur perlahan di bawah lagu, lebih kuat pada syot 1 (cold open) dan syot penutup.
+- **Lagu:** *Water Under the Ice*, 80 BPM. Video bermula pada 15.114 s lagu (tiga bar sebelum rentak masuk pada 24.102 s), jadi rentak masuk jatuh tepat pada kad tajuk (8.99 s video). Pada 48.089 s (hujung frasa 8 bar) lagu bersambung ke frasa outro pada 156.085 s dengan lebur silang 0.4 s, jadi lagu tamat dengan outronya sendiri.
+- **Narasi:** suara Inggeris 44.8 s, mula pada 0.8 s. Setiap ayat jatuh pada syot yang sepadan (ombak, tajuk, close-up lidah, kad akhir). Lagu turun automatik bila narasi bercakap (sidechain).
+- **Ombak:** bunyi asal klip DSCF9469, lebih kuat pada pembukaan dan perlahan selepas itu.
+- **Kekuatan bunyi:** −14.4 LUFS, puncak −1.5 dBFS.
+
+## Binaan
+
+`python3 build.py` melukis lapisan teks (PIL), me-render setiap babak sebagai satu fail, menyambungnya dengan concat `-c copy`, kemudian menambah bunyi. `--only s03,s05` me-render babak tertentu sahaja; `--audio` hanya mengadun semula bunyi. Bahan sumber dibaca dari `../bahan/biawak/` (tidak disimpan dalam git).
