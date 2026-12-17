@@ -15,7 +15,8 @@ OUT = os.path.join(HERE, "out")
 LAY = os.path.join(OUT, "layers")
 FPS = 30
 W, H = 1920, 1080
-BAR = 138  # 2.39:1 letterbox
+BAR = 138  # 2.39:1 letterbox, only with --bars
+BARS = "--bars" in sys.argv
 GOLD = (232, 176, 74)
 
 F_SERIF = "/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf"
@@ -234,7 +235,7 @@ def render_scene(sc):
         rise = f"'if(lt(t,{a}),12,if(lt(t,{a + fi}),12*(1-{ease(f'(t-{a})/{fi}')}),0))'"
         g += f";[{cur}][l{j}]overlay=x=0:y={rise}:eval=frame[o{j}]"
         cur = f"o{j}"
-    g += f";[{cur}]{LETTERBOX},format=yuv420p[out]"
+    g += f";[{cur}]{LETTERBOX + ',' if BARS else ''}format=yuv420p[out]"
     tmp = os.path.join(OUT, f"{sc['id']}.tmp.mp4")
     dst = os.path.join(OUT, f"{sc['id']}.mp4")
     run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", g, "-map", "[out]",
@@ -246,7 +247,6 @@ def render_scene(sc):
 
 def render_audio():
     song = os.path.join(SRC, "water_under_the_ice.mp3")
-    amb = os.path.join(SRC, "DSCF9469.mp4")
     h = XF / 2
     a_len = SPLICE_A + h - S0
     b_start = SPLICE_B - h
@@ -255,23 +255,18 @@ def render_audio():
          f"[1:a]atrim=start={b_start}:duration={b_len:.3f},asetpts=PTS-STARTPTS[b];"
          f"[a][b]acrossfade=d={XF}:c1=qsin:c2=qsin,atrim=duration={TOTAL},"
          f"afade=t=in:st=0:d=1.5,afade=t=out:st={TOTAL - 3.5}:d=3.5,volume=0.95[m];"
-         # waves under the music: louder in the cold open, low bed after the drop
-         f"[2:a]highpass=f=150,lowpass=f=9000,acompressor=threshold=0.1:ratio=4,"
-         f"atrim=duration={TOTAL},asetpts=PTS-STARTPTS,"
-         f"volume='if(lt(t,{v(24.102)}),0.38,0.12)':eval=frame,"
-         f"afade=t=in:st=0:d=0.8,afade=t=out:st={TOTAL - 3}:d=3[w];"
+         # (camera sound not used: it carried wind buffeting)
          # narration: clean up, then split into the mix and a key that ducks the music
-         f"[3:a]aresample=48000,highpass=f=80,equalizer=f=220:t=q:w=1:g=1.5,"
+         f"[2:a]aresample=48000,highpass=f=80,equalizer=f=220:t=q:w=1:g=1.5,"
          f"equalizer=f=3500:t=q:w=1.2:g=2,acompressor=threshold=0.1:ratio=3:attack=5:release=120:makeup=2,"
          f"adelay={int(VO_DELAY * 1000)}:all=1,apad,atrim=duration={TOTAL},"
          f"aformat=channel_layouts=stereo,asplit=2[vo][key];"
          f"[m]aresample=48000,volume=0.8[m48];"
          f"[m48][key]sidechaincompress=threshold=0.02:ratio=5:attack=30:release=450:makeup=1[md];"
-         f"[w]aresample=48000[w48];"
-         f"[md][w48][vo]amix=inputs=3:normalize=0,"
+         f"[md][vo]amix=inputs=2:normalize=0,"
          f"loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=0,aresample=48000[out]")
     dst = os.path.join(OUT, "audio.m4a")
-    run(["ffmpeg", "-v", "error", "-y", "-i", song, "-i", song, "-stream_loop", "-1", "-i", amb,
+    run(["ffmpeg", "-v", "error", "-y", "-i", song, "-i", song,
          "-i", os.path.join(SRC, "narration.wav"),
          "-filter_complex", g, "-map", "[out]", "-ar", "48000", "-c:a", "aac", "-b:a", "256k", dst + ".tmp.m4a"])
     os.replace(dst + ".tmp.m4a", dst)
