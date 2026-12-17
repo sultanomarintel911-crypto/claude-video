@@ -26,21 +26,24 @@ F_SANS_R = "/usr/share/fonts/opentype/inter/Inter-Regular.otf"
 
 # ---------------------------------------------------------------- music map
 # Song: 80.1 BPM, bar = 2.996 s. Beat drops at 24.102 s; outro phrase at 156.085 s.
-S0 = 15.114            # song time at video 0 (three bars before the drop)
+BAR_S = 2.996
+S0 = 15.114 - 2 * BAR_S  # song time at video 0: two bars of drone opener, then three bars before the drop
 SPLICE_A = 48.089      # end of 8-bar phrase after the drop
 SPLICE_B = 156.085     # start of outro phrase
 XF = 0.40              # music crossfade, centred on the splice
-TOTAL = 50.0
-VO_DELAY = 0.8        # narration starts 0.8 s in
+OPEN = 2 * BAR_S       # drone opener length (5.992 s)
+TOTAL = 50.0 + OPEN
+VO_DELAY = 0.8 + OPEN  # narration starts 0.8 s after the opener
 
 def v(song_t):  # song time (body) -> video time
     return song_t - S0
 
-V_SPLICE = v(SPLICE_A)                      # 32.975
+V_SPLICE = v(SPLICE_A)                      # 38.967
 def vo(song_t):  # song time (outro) -> video time
     return V_SPLICE + (song_t - SPLICE_B)
 
 # --------------------------------------------------------------- grade
+# Documentary grade: teal shadows, warm mids, neutral highlights, lifted blacks.
 GRADE = ("curves=master='0/0.03 0.15/0.17 0.5/0.53 0.85/0.88 1/1',"
          "eq=contrast=1.04:saturation=1.2:gamma=1.05,"
          "colorbalance=rs=-0.04:gs=0.0:bs=0.04:rm=0.035:gm=0.005:bm=-0.04:rh=0.01:gh=0.0:bh=-0.01:pl=1,"
@@ -53,11 +56,17 @@ LETTERBOX = (f"drawbox=x=0:y=0:w=iw:h={BAR}:color=black:t=fill,"
 # Each shot: clip, src start, speed, zoom z0->z1, centre (cx,cy) 0->1 (eased).
 # Times are video seconds; cuts sit on downbeats.
 SCENES = [
-    dict(id="s01", t0=0.0, t1=v(24.102), intro=True,
+    # Drone-style opener: start low in the beach shrubs, rise and pull back to the sea,
+    # with a slight roll that levels out (crane + roll on a locked-off shot).
+    dict(id="s00", t0=0.0, t1=OPEN,
+         shots=[dict(clip="DSCF7018", src=1.0, speed=0.8, z=(1.60, 1.05), c=((0.40, 0.90), (0.52, 0.50)),
+                     roll=-0.035)],
+         fade_in=1.2,
+         layers=[("loc", 2.2, 5.6)]),
+    dict(id="s01", t0=OPEN, t1=v(24.102), intro=True,
          shots=[dict(clip="DSCF9469", src=8.0, speed=0.5, z=(1.00, 1.10), c=((0.50, 0.55), (0.50, 0.62))),
                 dict(clip="DSCF9467", src=0.3, speed=1.0, z=(1.02, 1.10), c=((0.52, 0.45), (0.52, 0.45)))],
-         xfade=(4.2, 0.6), fade_in=1.4,
-         layers=[("loc", 5.0, 8.6)]),
+         xfade=(4.2, 0.6)),
     dict(id="s03", t0=v(24.102), t1=v(30.093),
          shots=[dict(clip="DSCF9469", src=10.2, speed=0.62, z=(1.06, 1.00), c=((0.5, 0.62), (0.5, 0.62)))],
          layers=[("title", 0.15, 5.65)]),
@@ -143,7 +152,7 @@ def make_layers():
         d.rectangle([120, top + 2, 122, 905], fill=GOLD + (255,))
         base.save(os.path.join(LAY, name + ".png"))
 
-    lower_third("loc", "Pantai Dungun", "TERENGGANU, MALAYSIA", font(F_SANS, 22))
+    lower_third("loc", "Terengganu", "MALAYSIA", font(F_SANS, 22))
     lower_third("species", "Asian Water Monitor", "Varanus salvator", font(F_SERIF_I, 32))
     lower_third("gear", "FUJIFILM X-T3", "FUJINON XC50-230mm F4.5-6.7 OIS II", font(F_SANS_R, 26), kicker="SHOT ON")
 
@@ -152,7 +161,7 @@ def make_layers():
     def fn(d, white, gold):
         spaced(d, (W / 2, 192), "A SHORT DOCUMENTARY", font(F_SANS, 22), white, tracking=9, anchor_center=True)
         spaced(d, (W / 2, 228), "GUARDIAN OF THE BREAKWATER", font(F_SERIF, 98), white, tracking=3, anchor_center=True)
-        spaced(d, (W / 2, 380), "The Asian Water Monitor of Pantai Dungun", font(F_SANS_R, 32), white, tracking=1, anchor_center=True)
+        spaced(d, (W / 2, 380), "The Asian Water Monitor of Terengganu", font(F_SANS_R, 32), white, tracking=1, anchor_center=True)
     t.alpha_composite(with_shadow(fn))
     ImageDraw.Draw(t).rectangle([W / 2 - 80, 360, W / 2 + 80, 361], fill=GOLD + (255,))
     t.save(os.path.join(LAY, "title.png"))
@@ -161,7 +170,7 @@ def make_layers():
     e = gradient("centre", 0.42)
     def fn(d, white, gold):
         spaced(d, (W / 2, 458), "GUARDIAN OF THE BREAKWATER", font(F_SERIF, 72), white, tracking=3, anchor_center=True)
-        spaced(d, (W / 2, 572), "PANTAI DUNGUN  ·  TERENGGANU, MALAYSIA", font(F_SANS, 22), gold, tracking=6, anchor_center=True)
+        spaced(d, (W / 2, 572), "TERENGGANU  ·  MALAYSIA", font(F_SANS, 22), gold, tracking=6, anchor_center=True)
     e.alpha_composite(with_shadow(fn))
     ImageDraw.Draw(e).rectangle([W / 2 - 60, 552, W / 2 + 60, 553], fill=GOLD + (255,))
     e.save(os.path.join(LAY, "end.png"))
@@ -189,7 +198,8 @@ def shot_chain(i, s, nframes):
     return (f"[{i}:v]setpts=(PTS-STARTPTS)/{s['speed']},{motion},"
             f"tpad=stop_mode=clone:stop_duration=12,"
             f"scale=3840:2160:flags=lanczos,"
-            f"zoompan=z='{z}':x='max(0,min(iw-iw/zoom,{cx}*iw-iw/zoom/2))':"
+            + (f"rotate=a='{s['roll']}*(1-{ease(f'min(t/{nframes / FPS:.3f},1)')})':fillcolor=black," if s.get("roll") else "")
+            + f"zoompan=z='{z}':x='max(0,min(iw-iw/zoom,{cx}*iw-iw/zoom/2))':"
             f"y='max(0,min(ih-ih/zoom,{cy}*ih-ih/zoom/2))':d=1:s={W}x{H}:fps={FPS},"
             f"trim=end_frame={nframes},setpts=PTS-STARTPTS")
 
